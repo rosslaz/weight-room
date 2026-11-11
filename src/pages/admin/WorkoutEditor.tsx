@@ -3,7 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { normalizeWorkouts, type Exercise, type Workout, type WorkoutItem } from '../../lib/data'
 import { addDays, formatShort, todayISO } from '../../lib/dates'
+import { EMPTY_FILTER, EMPTY_TAGS, balance, matchesFilter, type ExerciseTags } from '../../lib/exerciseTags'
 import { IconChevronLeft, IconDown, IconUp, IconX } from '../../components/Icons'
+import ExerciseFilters from '../../components/ExerciseFilters'
+import ExerciseTagFields from '../../components/ExerciseTagFields'
+import TagList from '../../components/TagList'
 
 export default function WorkoutEditor() {
   const { id = '' } = useParams()
@@ -114,40 +118,8 @@ function Items({
   onChanged: () => void
   onError: (e: string) => void
 }) {
-  const [query, setQuery] = useState('')
-  const [busy, setBusy] = useState(false)
   const items = workout.items
-
-  const match = useMemo(
-    () => library.find((e) => e.name.trim().toLowerCase() === query.trim().toLowerCase()),
-    [library, query],
-  )
-
-  async function add(e: FormEvent) {
-    e.preventDefault()
-    const name = query.trim()
-    if (!name) return
-    setBusy(true)
-    let exerciseId = match?.id
-    if (!exerciseId) {
-      const { data, error } = await supabase.from('exercises').insert({ name }).select('id').single()
-      if (error) {
-        setBusy(false)
-        return onError(
-          error.code === '23505' ? `"${name}" is archived. Restore it on the Exercises tab to use it again.` : error.message,
-        )
-      }
-      exerciseId = data.id
-    }
-    const position = items.length ? Math.max(...items.map((i) => i.position)) + 1 : 0
-    const { error } = await supabase
-      .from('workout_exercises')
-      .insert({ workout_id: workout.id, exercise_id: exerciseId, position, target_sets: 3 })
-    setBusy(false)
-    if (error) return onError(error.message)
-    setQuery('')
-    onChanged()
-  }
+  const bal = balance(items.map((i) => i.exercise))
 
   async function move(index: number, dir: -1 | 1) {
     const a = items[index]
@@ -162,7 +134,24 @@ function Items({
   return (
     <section className="stack">
       <h2 className="section-title">Exercises</h2>
-      {items.length === 0 && <p className="muted">Add the first exercise below.</p>}
+      {items.length === 0 ? (
+        <p className="muted">Pick exercises from the list below.</p>
+      ) : (
+        <p className="balance" aria-label="Workout balance">
+          <span className="balance-move">
+            <strong>{bal.movement.push}</strong> push, <strong>{bal.movement.pull}</strong> pull
+          </span>
+          {bal.bodyParts.length > 0 && (
+            <span className="balance-parts">
+              {bal.bodyParts.map((b) => (
+                <span key={b.key} className="tag-s">
+                  {b.label} {b.count}
+                </span>
+              ))}
+            </span>
+          )}
+        </p>
+      )}
       <ol className="edit-items">
         {items.map((item, i) => (
           <ItemRow
@@ -177,28 +166,183 @@ function Items({
         ))}
       </ol>
 
-      <form className="panel stack" onSubmit={add}>
-        <label className="field">
-          <span className="field-label">Add an exercise</span>
-          <input
-            list="exercise-library"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Start typing, e.g. Back squat"
-            autoComplete="off"
-          />
-          <datalist id="exercise-library">
-            {library.map((e) => (
-              <option key={e.id} value={e.name} />
-            ))}
-          </datalist>
-        </label>
-        <button className="btn" disabled={busy || !query.trim()}>
-          {busy ? 'Adding…' : match || !query.trim() ? 'Add exercise' : `Create "${query.trim()}" and add`}
-        </button>
-        <p className="hint">Use the same exercise name each time so last time's weights carry over.</p>
-      </form>
+      <AddExercises workout={workout} library={library} onChanged={onChanged} onError={onError} />
     </section>
+  )
+}
+
+const PAGE = 25
+
+function AddExercises({
+  workout,
+  library,
+  onChanged,
+  onError,
+}: {
+  workout: Workout
+  library: Exercise[]
+  onChanged: () => void
+  onError: (e: string) => void
+}) {
+  const [filter, setFilter] = useState(EMPTY_FILTER)
+  const [limit, setLimit] = useState(PAGE)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [justAdded, setJustAdded] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  const inWorkout = new Set(workout.items.map((i) => i.exercise_id))
+
+  const matches = useMemo(() => library.filter((ex) => matchesFilter(ex, filter)), [library, filter])
+  const shown = matches.slice(0, limit)
+  const q = filter.q.trim()
+  const exactName = q && library.some((e) => e.name.trim().toLowerCase() === q.toLowerCase())
+
+  async function add(ex: Exercise) {
+    setBusyId(ex.id)
+    const position = workout.items.length ? Math.max(...workout.items.map((i) => i.position)) + 1 : 0
+    const { error } = await supabase.from('workout_exercises').insert({
+      workout_id: workout.id,
+      exercise_id: ex.id,
+      position,
+      target_sets: ex.default_sets ?? 3,
+      target_reps: ex.default_reps ?? null,
+    })
+    setBusyId(null)
+    if (error) return onError(error.message)
+    setJustAdded(ex.name)
+    onChanged()
+  }
+
+  return (
+    <div className="panel stack add-panel">
+      <h2 className="section-title">Add exercises</h2>
+      <ExerciseFilters
+        value={filter}
+        onChange={(f) => {
+          setFilter(f)
+          setLimit(PAGE)
+        }}
+        shown={matches.length}
+        total={library.length}
+      />
+      <p className="note" aria-live="polite">
+        {justAdded ? `Added ${justAdded}` : ''}
+      </p>
+
+      {library.length === 0 ? (
+        <p className="muted">
+          No exercises yet. Create one below, or add common ones from Admin → Exercises.
+        </p>
+      ) : matches.length === 0 ? (
+        <p className="muted">No exercises match. Clear a filter or create a new one.</p>
+      ) : (
+        <ul className="pick-list">
+          {shown.map((ex) => {
+            const added = inWorkout.has(ex.id)
+            return (
+              <li key={ex.id} className="pick-row">
+                <span className="list-main">
+                  <span className="list-title">
+                    {ex.name}
+                    {added && <span className="tag">In workout</span>}
+                  </span>
+                  <TagList ex={ex} emptyText="No tags yet" />
+                  {(ex.default_sets || ex.default_reps) && (
+                    <span className="list-sub">
+                      {ex.default_reps ? `${ex.default_sets ?? 3} × ${ex.default_reps}` : `${ex.default_sets} sets`}
+                    </span>
+                  )}
+                </span>
+                <button
+                  className="btn btn-small"
+                  onClick={() => void add(ex)}
+                  disabled={busyId === ex.id}
+                  aria-label={added ? `Add ${ex.name} again` : `Add ${ex.name}`}
+                >
+                  {busyId === ex.id ? 'Adding…' : added ? 'Add again' : 'Add'}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {matches.length > limit && (
+        <button className="btn-link" onClick={() => setLimit((n) => n + PAGE)}>
+          Show more ({matches.length - limit} left)
+        </button>
+      )}
+
+      {creating ? (
+        <CreateExercise
+          initialName={exactName ? '' : q}
+          onCancel={() => setCreating(false)}
+          onCreated={async (ex) => {
+            setCreating(false)
+            await add(ex)
+          }}
+          onError={onError}
+        />
+      ) : (
+        <button className="btn" onClick={() => setCreating(true)}>
+          {q && !exactName ? `Create "${q}"` : 'Create a new exercise'}
+        </button>
+      )}
+      <p className="hint">Reuse the same exercise each time so last time's weights carry over.</p>
+    </div>
+  )
+}
+
+function CreateExercise({
+  initialName,
+  onCancel,
+  onCreated,
+  onError,
+}: {
+  initialName: string
+  onCancel: () => void
+  onCreated: (ex: Exercise) => void
+  onError: (e: string) => void
+}) {
+  const [name, setName] = useState(initialName)
+  const [tags, setTags] = useState<ExerciseTags>(EMPTY_TAGS)
+  const [busy, setBusy] = useState(false)
+
+  async function create(e: FormEvent) {
+    e.preventDefault()
+    const n = name.trim()
+    if (!n) return
+    setBusy(true)
+    const { data, error } = await supabase
+      .from('exercises')
+      .insert({ name: n, ...tags })
+      .select('*')
+      .single()
+    setBusy(false)
+    if (error)
+      return onError(
+        error.code === '23505'
+          ? `There's already an exercise called "${n}" (it may be archived; restore it on the Exercises tab).`
+          : error.message,
+      )
+    onCreated(data)
+  }
+
+  return (
+    <form className="create-ex stack" onSubmit={create}>
+      <h3 className="sub-title">New exercise</h3>
+      <label className="field">
+        <span className="field-label">Name</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Romanian deadlift" autoFocus />
+      </label>
+      <ExerciseTagFields value={tags} onChange={setTags} />
+      <div className="row">
+        <button className="btn btn-primary" disabled={busy || !name.trim()}>
+          {busy ? 'Creating…' : 'Create and add'}
+        </button>
+        <button type="button" className="btn" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </form>
   )
 }
 
@@ -236,7 +380,10 @@ function ItemRow({
   return (
     <li className="edit-item">
       <div className="edit-item-head">
-        <span className="edit-item-name">{item.exercise.name}</span>
+        <span className="edit-item-title">
+          <span className="edit-item-name">{item.exercise.name}</span>
+          <TagList ex={item.exercise} />
+        </span>
         <span className="edit-item-tools">
           <button className="icon-btn" onClick={() => onMove(-1)} disabled={first} aria-label="Move up">
             <IconUp />

@@ -1,0 +1,21 @@
+import type { Exercise } from '../lib/data'
+import { bodyPartLabel, equipmentLabel, movementLabel } from '../lib/exerciseTags'
+
+// An exercise's tags as small labels. Push/pull leads because it's what coaches balance first.
+export default function TagList({ ex, emptyText }: { ex: Exercise; emptyText?: string }) {
+  const parts = ex.body_parts ?? []
+  const any = ex.movement || parts.length || ex.equipment || ex.unilateral
+  if (!any) return emptyText ? <span className="tags tags-empty">{emptyText}</span> : null
+  return (
+    <span className="tags">
+      {ex.movement && <span className={`tag-s tag-move tag-${ex.movement}`}>{movementLabel(ex.movement)}</span>}
+      {parts.map((b) => (
+        <span key={b} className="tag-s">
+          {bodyPartLabel(b)}
+        </span>
+      ))}
+      {ex.equipment && <span className="tag-s tag-quiet">{equipmentLabel(ex.equipment)}</span>}
+      {ex.unilateral && <span className="tag-s tag-quiet">Single side</span>}
+    </span>
+  )
+}

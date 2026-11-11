@@ -4,9 +4,45 @@ export type Database = {
   public: {
     Tables: {
       exercises: {
-        Row: { archived: boolean; created_at: string; id: string; name: string; notes: string | null }
-        Insert: { archived?: boolean; created_at?: string; id?: string; name: string; notes?: string | null }
-        Update: { archived?: boolean; created_at?: string; id?: string; name?: string; notes?: string | null }
+        Row: {
+          archived: boolean
+          body_parts: string[]
+          created_at: string
+          default_reps: string | null
+          default_sets: number | null
+          equipment: string | null
+          id: string
+          movement: string | null
+          name: string
+          notes: string | null
+          unilateral: boolean
+        }
+        Insert: {
+          archived?: boolean
+          body_parts?: string[]
+          created_at?: string
+          default_reps?: string | null
+          default_sets?: number | null
+          equipment?: string | null
+          id?: string
+          movement?: string | null
+          name: string
+          notes?: string | null
+          unilateral?: boolean
+        }
+        Update: {
+          archived?: boolean
+          body_parts?: string[]
+          created_at?: string
+          default_reps?: string | null
+          default_sets?: number | null
+          equipment?: string | null
+          id?: string
+          movement?: string | null
+          name?: string
+          notes?: string | null
+          unilateral?: boolean
+        }
         Relationships: []
       }
       profiles: {

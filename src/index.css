@@ -315,7 +315,7 @@ select {
 
 .grid-3 {
   display: grid;
-  grid-template-columns: 4.5rem 5.5rem 1fr;
+  grid-template-columns: 4rem 7.5rem 1fr;
   gap: 8px;
 }
 
@@ -1140,6 +1140,197 @@ select {
   align-items: flex-start;
 }
 
+/* ---------- exercise tags and filters ---------- */
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.chip-on {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.filters-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filters-foot .row-tight {
+  gap: 14px;
+}
+
+.tag-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.tags-empty {
+  font-size: 13.5px;
+  color: var(--ghost);
+}
+
+.tag-s {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: #e8ecef;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.tag-quiet {
+  background: none;
+  border: 1px solid var(--line);
+  font-weight: 500;
+}
+
+/* Push and pull get their own colors so a coach can read the balance at a glance. */
+.tag-push {
+  background: var(--green);
+  color: #fff;
+}
+
+.tag-pull {
+  background: var(--done);
+  color: var(--green-deep);
+}
+
+.tag-other {
+  background: var(--ink-2);
+  color: #fff;
+}
+
+.balance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.balance-move strong {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 19px;
+}
+
+.balance-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.add-panel .note:empty {
+  display: none;
+}
+
+.pick-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+}
+
+.pick-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pick-row .list-title .tag {
+  vertical-align: 1px;
+}
+
+.create-ex {
+  padding-top: 12px;
+  border-top: 2px dashed var(--line);
+}
+
+.sub-title {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.edit-item-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ex-actions {
+  margin-top: 14px;
+}
+
+.starter-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 55vh;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+}
+
+.starter-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.starter-row input {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  accent-color: var(--green);
+}
+
+.starter-row .list-main {
+  flex: 1;
+}
+
 /* ---------- small screens ---------- */
 
 @media (max-width: 370px) {
@@ -1153,7 +1344,7 @@ select {
     font-size: 25px;
   }
   .grid-3 {
-    grid-template-columns: 4rem 4.5rem 1fr;
+    grid-template-columns: 3.5rem 6.5rem 1fr;
   }
 }
 

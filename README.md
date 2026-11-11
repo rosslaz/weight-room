@@ -52,6 +52,10 @@ Key pieces:
 - `previous_sets(exercise_ids, before_date)`: your most recent session of each exercise before a date. This powers
   the suggestions.
 - Exercises with history can be archived but not deleted.
+- Exercise tags (for building workouts): `movement` (push, pull, other), `body_parts` (legs, arms, back, chest,
+  shoulders, core, full_body; several allowed), `equipment`, `unilateral` (single leg/arm), and `default_sets` /
+  `default_reps`, which pre-fill a workout when the exercise is added. Admin → Exercises → "Add common exercises" offers
+  41 pre-tagged soccer strength exercises (`src/lib/starterExercises.ts`).
 
 ## Sign-in function
 
