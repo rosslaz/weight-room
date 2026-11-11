@@ -56,6 +56,10 @@ Key pieces:
   shoulders, core, full_body; several allowed), `equipment`, `unilateral` (single leg/arm), and `default_sets` /
   `default_reps`, which pre-fill a workout when the exercise is added. Admin → Exercises → "Add common exercises" offers
   41 pre-tagged soccer strength exercises (`src/lib/starterExercises.ts`).
+- Supersets and tri-sets: `workout_exercises.group_no`. Exercises in one workout with the same number are done back to
+  back (2 = superset, 3 = tri-set, 4+ = giant set). Workouts display as lettered blocks: A, B1/B2, C1/C2/C3
+  (`src/lib/groups.ts`). The editor's Link / Split up / Take out of group buttons rewrite positions and group numbers
+  in one request.
 
 ## Sign-in function
 

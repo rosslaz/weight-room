@@ -14,6 +14,7 @@ import {
 import { formatLong, formatMonthDay, formatShort, isISODate, todayISO } from '../lib/dates'
 import { enqueue, flush } from '../lib/offline'
 import WeekStrip from '../components/WeekStrip'
+import { groupKind, itemLabel, toBlocks } from '../lib/groups'
 import { IconCheck, IconX } from '../components/Icons'
 
 type Entry = { w: string; r: string }
@@ -176,27 +177,43 @@ export default function WorkoutDay() {
             {w.notes && <p className="workout-notes">{w.notes}</p>}
           </div>
           {w.items.length === 0 && <p className="muted">No exercises in this workout yet.</p>}
-          {w.items.map((item) => (
-            <ExerciseBlock
-              key={item.id}
-              item={item}
-              unit={unit}
-              entries={entries}
-              previous={day.previous.filter((p) => p.exercise_id === item.exercise_id)}
-              minRows={shownRows[item.id] ?? 0}
-              onChange={updateEntry}
-              onAddRow={(current) => setShownRows((x) => ({ ...x, [item.id]: current + 1 }))}
-              onRemoveRow={(n) => {
-                updateEntry(item, n, { w: '', r: '' })
-                setShownRows((x) => ({ ...x, [item.id]: n - 1 }))
-                setEntries((prev) => {
-                  const copy = { ...prev }
-                  delete copy[ek(item.id, n)]
-                  return copy
-                })
-              }}
-            />
-          ))}
+          {toBlocks(w.items).map((b) => {
+            const renderEx = (item: WorkoutItem, label: string) => (
+              <ExerciseBlock
+                key={item.id}
+                item={item}
+                label={label}
+                unit={unit}
+                entries={entries}
+                previous={day.previous.filter((p) => p.exercise_id === item.exercise_id)}
+                minRows={shownRows[item.id] ?? 0}
+                onChange={updateEntry}
+                onAddRow={(current) => setShownRows((x) => ({ ...x, [item.id]: current + 1 }))}
+                onRemoveRow={(n) => {
+                  updateEntry(item, n, { w: '', r: '' })
+                  setShownRows((x) => ({ ...x, [item.id]: n - 1 }))
+                  setEntries((prev) => {
+                    const copy = { ...prev }
+                    delete copy[ek(item.id, n)]
+                    return copy
+                  })
+                }}
+              />
+            )
+            if (b.items.length === 1) return renderEx(b.items[0], b.letter)
+            const kind = groupKind(b.items.length)
+            return (
+              <div key={b.key} className="ss" role="group" aria-label={`${kind} ${b.letter}`}>
+                <p className="ss-head">
+                  <strong>
+                    {kind} {b.letter}
+                  </strong>{' '}
+                  Do one set of each, back to back, then rest. Repeat for every set.
+                </p>
+                {b.items.map((item, j) => renderEx(item, itemLabel(b, j)))}
+              </div>
+            )
+          })}
         </section>
       ))}
     </div>
@@ -216,6 +233,7 @@ function entriesFromLogs(logs: SetLog[]): Record<string, Entry> {
 
 type BlockProps = {
   item: WorkoutItem
+  label: string
   unit: string
   entries: Record<string, Entry>
   previous: PrevSet[]
@@ -225,7 +243,7 @@ type BlockProps = {
   onRemoveRow: (n: number) => void
 }
 
-function ExerciseBlock({ item, unit, entries, previous, minRows, onChange, onAddRow, onRemoveRow }: BlockProps) {
+function ExerciseBlock({ item, label, unit, entries, previous, minRows, onChange, onAddRow, onRemoveRow }: BlockProps) {
   const prevByN = useMemo(() => new Map(previous.map((p) => [p.set_number, p])), [previous])
   const lastPrev = previous.length ? previous[previous.length - 1] : undefined
   const targetRepsNum = item.target_reps && /^\d+$/.test(item.target_reps.trim()) ? item.target_reps.trim() : null
@@ -269,7 +287,7 @@ function ExerciseBlock({ item, unit, entries, previous, minRows, onChange, onAdd
     <article className={`ex ${complete ? 'ex-done' : ''}`}>
       <div className="ex-head">
         <Link to={`/history/${item.exercise_id}`} className="ex-name">
-          {item.exercise.name}
+          <span className="item-label">{label}</span> {item.exercise.name}
         </Link>
         <span className="ex-target" aria-label={`Target ${target}`}>
           {target}

@@ -1,10 +1,21 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { normalizeWorkouts, type Exercise, type Workout, type WorkoutItem } from '../../lib/data'
 import { addDays, formatShort, todayISO } from '../../lib/dates'
 import { EMPTY_FILTER, EMPTY_TAGS, balance, matchesFilter, type ExerciseTags } from '../../lib/exerciseTags'
-import { IconChevronLeft, IconDown, IconUp, IconX } from '../../components/Icons'
+import { IconChevronLeft, IconDown, IconLink, IconUp, IconX } from '../../components/Icons'
+import {
+  groupKind,
+  itemLabel,
+  joinWithNext,
+  layoutFor,
+  moveBlock,
+  moveWithinBlock,
+  splitBlock,
+  takeOut,
+  toBlocks,
+} from '../../lib/groups'
 import ExerciseFilters from '../../components/ExerciseFilters'
 import ExerciseTagFields from '../../components/ExerciseTagFields'
 import TagList from '../../components/TagList'
@@ -119,15 +130,36 @@ function Items({
   onError: (e: string) => void
 }) {
   const items = workout.items
+  const blocks = toBlocks(items)
+  const layout = blocks.map((b) => b.items)
   const bal = balance(items.map((i) => i.exercise))
+  const [busy, setBusy] = useState(false)
 
-  async function move(index: number, dir: -1 | 1) {
-    const a = items[index]
-    const b = items[index + dir]
-    if (!a || !b) return
-    const r1 = await supabase.from('workout_exercises').update({ position: b.position }).eq('id', a.id)
-    const r2 = await supabase.from('workout_exercises').update({ position: a.position }).eq('id', b.id)
-    if (r1.error || r2.error) onError((r1.error || r2.error)!.message)
+  // Save a new arrangement: only rows whose position or group changed are written, in one request.
+  async function applyLayout(next: WorkoutItem[][]) {
+    const target = layoutFor(next.filter((b) => b.length > 0))
+    const changed = next
+      .flat()
+      .filter((it) => {
+        const t = target.get(it.id)!
+        return t.position !== it.position || t.group_no !== (it.group_no ?? null)
+      })
+    if (!changed.length) return
+    setBusy(true)
+    const { error } = await supabase.from('workout_exercises').upsert(
+      changed.map((it) => ({ id: it.id, workout_id: it.workout_id, exercise_id: it.exercise_id, ...target.get(it.id)! })),
+      { onConflict: 'id' },
+    )
+    setBusy(false)
+    if (error) onError(error.message)
+    onChanged()
+  }
+
+  async function remove(item: WorkoutItem) {
+    const { error } = await supabase.from('workout_exercises').delete().eq('id', item.id)
+    if (error) return onError(error.message)
+    // Close the gap; a group left with one exercise becomes a normal exercise.
+    await applyLayout(layout.map((b) => b.filter((x) => x.id !== item.id)).filter((b) => b.length > 0))
     onChanged()
   }
 
@@ -152,19 +184,77 @@ function Items({
           )}
         </p>
       )}
-      <ol className="edit-items">
-        {items.map((item, i) => (
-          <ItemRow
-            key={item.id}
-            item={item}
-            first={i === 0}
-            last={i === items.length - 1}
-            onMove={(d) => void move(i, d)}
-            onChanged={onChanged}
-            onError={onError}
-          />
-        ))}
+      <ol className="edit-blocks" aria-busy={busy}>
+        {blocks.map((b, i) => {
+          const grouped = b.items.length > 1
+          const kind = groupKind(b.items.length)
+          const next = blocks[i + 1]
+          return (
+            <Fragment key={b.key}>
+              <li className={grouped ? 'edit-group' : 'edit-single'}>
+                {grouped && (
+                  <div className="edit-group-head">
+                    <span className="group-title">
+                      {kind} {b.letter}
+                    </span>
+                    <span className="edit-item-tools">
+                      <button
+                        className="icon-btn"
+                        onClick={() => void applyLayout(moveBlock(layout, i, -1))}
+                        disabled={i === 0 || busy}
+                        aria-label={`Move ${kind} ${b.letter} up`}
+                      >
+                        <IconUp />
+                      </button>
+                      <button
+                        className="icon-btn"
+                        onClick={() => void applyLayout(moveBlock(layout, i, 1))}
+                        disabled={i === blocks.length - 1 || busy}
+                        aria-label={`Move ${kind} ${b.letter} down`}
+                      >
+                        <IconDown />
+                      </button>
+                      <button className="btn btn-small" onClick={() => void applyLayout(splitBlock(layout, i))} disabled={busy}>
+                        Split up
+                      </button>
+                    </span>
+                  </div>
+                )}
+                <ol className="edit-items">
+                  {b.items.map((item, j) => (
+                    <ItemRow
+                      key={item.id}
+                      item={item}
+                      label={itemLabel(b, j)}
+                      canUp={!busy && (grouped ? j > 0 : i > 0)}
+                      canDown={!busy && (grouped ? j < b.items.length - 1 : i < blocks.length - 1)}
+                      onMove={(d) => void applyLayout(grouped ? moveWithinBlock(layout, i, j, d) : moveBlock(layout, i, d))}
+                      onTakeOut={grouped ? () => void applyLayout(takeOut(layout, i, j)) : undefined}
+                      onRemove={() => void remove(item)}
+                      onError={onError}
+                    />
+                  ))}
+                </ol>
+              </li>
+              {next && (
+                <li className="link-row">
+                  <button
+                    className="link-btn"
+                    onClick={() => void applyLayout(joinWithNext(layout, i))}
+                    disabled={busy}
+                    aria-label={`Link ${b.letter} and ${next.letter} into a ${groupKind(b.items.length + next.items.length).toLowerCase()}`}
+                  >
+                    <IconLink /> Link into {groupKind(b.items.length + next.items.length).toLowerCase()}
+                  </button>
+                </li>
+              )}
+            </Fragment>
+          )
+        })}
       </ol>
+      {blocks.length > 1 && !blocks.some((b) => b.items.length > 1) && (
+        <p className="hint">Use Link between two exercises to make a superset; link a third to make a tri-set.</p>
+      )}
 
       <AddExercises workout={workout} library={library} onChanged={onChanged} onError={onError} />
     </section>
@@ -348,17 +438,21 @@ function CreateExercise({
 
 function ItemRow({
   item,
-  first,
-  last,
+  label,
+  canUp,
+  canDown,
   onMove,
-  onChanged,
+  onTakeOut,
+  onRemove,
   onError,
 }: {
   item: WorkoutItem
-  first: boolean
-  last: boolean
+  label: string
+  canUp: boolean
+  canDown: boolean
   onMove: (dir: -1 | 1) => void
-  onChanged: () => void
+  onTakeOut?: () => void
+  onRemove: () => void
   onError: (e: string) => void
 }) {
   const [sets, setSets] = useState(String(item.target_sets))
@@ -371,28 +465,24 @@ function ItemRow({
     if (error) onError(error.message)
   }
 
-  async function remove() {
-    const { error } = await supabase.from('workout_exercises').delete().eq('id', item.id)
-    if (error) return onError(error.message)
-    onChanged()
-  }
-
   return (
     <li className="edit-item">
       <div className="edit-item-head">
         <span className="edit-item-title">
-          <span className="edit-item-name">{item.exercise.name}</span>
+          <span className="edit-item-name">
+            <span className="item-label">{label}</span> {item.exercise.name}
+          </span>
           <TagList ex={item.exercise} />
         </span>
         <span className="edit-item-tools">
-          <button className="icon-btn" onClick={() => onMove(-1)} disabled={first} aria-label="Move up">
+          <button className="icon-btn" onClick={() => onMove(-1)} disabled={!canUp} aria-label={`Move ${label} up`}>
             <IconUp />
           </button>
-          <button className="icon-btn" onClick={() => onMove(1)} disabled={last} aria-label="Move down">
+          <button className="icon-btn" onClick={() => onMove(1)} disabled={!canDown} aria-label={`Move ${label} down`}>
             <IconDown />
           </button>
           {confirmRemove ? (
-            <button className="btn btn-danger btn-small" onClick={() => void remove()}>
+            <button className="btn btn-danger btn-small" onClick={onRemove}>
               Remove
             </button>
           ) : (
@@ -443,6 +533,11 @@ function ItemRow({
           </button>
         </p>
       )}
+      {onTakeOut && !confirmRemove && (
+        <button className="btn-link take-out" onClick={onTakeOut}>
+          Take out of group
+        </button>
+      )}
     </li>
   )
 }
@@ -481,6 +576,7 @@ function CopyAndDelete({
           target_sets: i.target_sets,
           target_reps: i.target_reps,
           notes: i.notes,
+          group_no: i.group_no,
         })),
       )
       if (res.error) {

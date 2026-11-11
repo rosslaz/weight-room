@@ -73,3 +73,10 @@ export const IconDown = () => (
     <path d="M6 9l6 6 6-6" />
   </svg>
 )
+
+export const IconLink = () => (
+  <svg {...base}>
+    <path d="M10 14a4 4 0 0 0 5.7.3l3-3a4 4 0 0 0-5.7-5.6l-1.2 1.1" />
+    <path d="M14 10a4 4 0 0 0-5.7-.3l-3 3a4 4 0 0 0 5.7 5.6l1.1-1.1" />
+  </svg>
+)

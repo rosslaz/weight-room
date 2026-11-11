@@ -1089,14 +1089,12 @@ select {
   list-style: none;
   margin: 0;
   padding: 0;
-  counter-reset: item;
 }
 
 .edit-item {
   padding: 12px 0 14px 14px;
   border-left: 4px solid var(--green);
   margin-bottom: 14px;
-  counter-increment: item;
 }
 
 .edit-item-head {
@@ -1112,11 +1110,6 @@ select {
   font-weight: 600;
   font-size: 23px;
   line-height: 1.1;
-}
-
-.edit-item-name::before {
-  content: counter(item) '. ';
-  color: var(--ink-2);
 }
 
 .edit-item-tools {
@@ -1329,6 +1322,120 @@ select {
 
 .starter-row .list-main {
   flex: 1;
+}
+
+/* ---------- supersets and tri-sets ---------- */
+
+/* Coach-board labels: A, B1, B2. */
+.item-label {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-right: 2px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--green-deep);
+  color: #fff;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 0.8em;
+  line-height: 1.35;
+  text-align: center;
+  vertical-align: 0.12em;
+}
+
+.edit-blocks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.edit-blocks > li > .edit-items .edit-item {
+  margin-bottom: 0;
+}
+
+.edit-single {
+  margin-bottom: 4px;
+}
+
+.edit-group {
+  margin-bottom: 4px;
+  padding: 4px 10px 6px;
+  border: 2px solid var(--green);
+  border-radius: 12px;
+  background: var(--green-soft);
+}
+
+.edit-group .edit-item + .edit-item {
+  border-top: 1px dashed var(--line-strong);
+}
+
+.edit-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.group-title {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--green);
+}
+
+.link-row {
+  display: flex;
+  justify-content: center;
+  margin: 2px 0 6px;
+}
+
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--green);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.link-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.take-out {
+  margin-top: 2px;
+  font-size: 14.5px;
+}
+
+/* Player view: the group is one box with a plain instruction. */
+.ss {
+  margin: 26px 0 0;
+  padding: 10px 12px 14px;
+  border: 2px solid var(--green);
+  border-radius: 12px;
+  background: var(--green-soft);
+}
+
+.ss-head {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.ss-head strong {
+  font-family: var(--display);
+  font-size: 19px;
+  color: var(--green);
+  margin-right: 4px;
+}
+
+.ss .ex {
+  margin-top: 16px;
 }
 
 /* ---------- small screens ---------- */

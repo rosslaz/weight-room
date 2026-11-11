@@ -126,6 +126,7 @@ export type Database = {
       workout_exercises: {
         Row: {
           exercise_id: string
+          group_no: number | null
           id: string
           notes: string | null
           position: number
@@ -135,6 +136,7 @@ export type Database = {
         }
         Insert: {
           exercise_id: string
+          group_no?: number | null
           id?: string
           notes?: string | null
           position?: number
@@ -144,6 +146,7 @@ export type Database = {
         }
         Update: {
           exercise_id?: string
+          group_no?: number | null
           id?: string
           notes?: string | null
           position?: number
