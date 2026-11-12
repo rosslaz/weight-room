@@ -1703,3 +1703,176 @@ select {
   align-items: center;
   gap: 14px;
 }
+
+/* ---------- exercises measured by reps only, time or distance ---------- */
+
+.sets-single .sets-head,
+.sets-single .set {
+  grid-template-columns: 1.75rem 1fr 3.25rem;
+}
+
+.sets-single .sets-head span:nth-child(2) {
+  text-align: center;
+}
+
+.measure-extra {
+  margin-top: 6px;
+}
+
+/* ---------- PRs ---------- */
+
+.pr-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--done);
+  color: var(--green-deep);
+  font-family: var(--body);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  vertical-align: 1px;
+}
+
+.pr-badge-small {
+  padding: 0 4px;
+  font-size: 10.5px;
+}
+
+.set-n {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.set-pr .num {
+  border-color: var(--done-edge);
+}
+
+.ex-pr {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--done-ink);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar-h) + 14px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 50;
+  width: min(420px, calc(100vw - 2 * var(--gutter)));
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--green-deep);
+  color: #fff;
+  font-size: 15.5px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  animation: toast-in 0.25s ease-out;
+}
+
+.toast strong {
+  color: var(--done);
+  margin-right: 4px;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+
+.session-sets .is-pr .figure {
+  color: var(--done-ink);
+}
+
+.session-sets .pr-badge {
+  margin-left: 5px;
+  vertical-align: 4px;
+}
+
+.bests {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 4px 0 18px;
+}
+
+.best {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--done-soft);
+  border-left: 4px solid var(--done);
+}
+
+.best-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--done-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.best-value {
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.best-detail {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+/* ---------- how-to ---------- */
+
+.how-to-toggle {
+  font-size: 14.5px;
+  padding: 2px 0;
+}
+
+.how-to {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--green-soft);
+}
+
+.how-to-cues {
+  margin: 0;
+  font-size: 15.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.how-to-fields {
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.field-label-sub {
+  font-weight: 500;
+}
+
+.find-video {
+  align-self: flex-start;
+  font-size: 14.5px;
+  padding: 0;
+}
+
+.tag-measure {
+  background: var(--green-soft);
+  color: var(--green-deep);
+}

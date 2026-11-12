@@ -6,7 +6,7 @@ import { useUser } from '../../lib/auth'
 import { activeSports, canManageWorkout, sportNames, useSports } from '../../lib/sports'
 import SportPicker from '../../components/SportPicker'
 import { addDays, formatShort, todayISO } from '../../lib/dates'
-import { EMPTY_FILTER, EMPTY_TAGS, balance, matchesFilter, type ExerciseTags } from '../../lib/exerciseTags'
+import { EMPTY_FILTER, EMPTY_TAGS, balance, cleanTags, matchesFilter, type ExerciseTags } from '../../lib/exerciseTags'
 import { IconChevronLeft, IconDown, IconLink, IconUp, IconX } from '../../components/Icons'
 import {
   groupKind,
@@ -456,7 +456,7 @@ function CreateExercise({
     setBusy(true)
     const { data, error } = await supabase
       .from('exercises')
-      .insert({ name: n, ...tags })
+      .insert({ name: n, ...cleanTags(tags) })
       .select('*')
       .single()
     setBusy(false)
@@ -476,7 +476,7 @@ function CreateExercise({
         <span className="field-label">Name</span>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Romanian deadlift" autoFocus />
       </label>
-      <ExerciseTagFields value={tags} onChange={setTags} />
+      <ExerciseTagFields value={tags} onChange={setTags} name={name} />
       <div className="row">
         <button className="btn btn-primary" disabled={busy || !name.trim()}>
           {busy ? 'Creating…' : 'Create and add'}

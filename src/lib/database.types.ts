@@ -57,39 +57,54 @@ export type Database = {
           body_parts: string[]
           created_at: string
           default_reps: string | null
+          cues: string | null
           default_sets: number | null
+          distance_unit: string
           equipment: string | null
           id: string
+          loaded: boolean
+          measure: string
           movement: string | null
           name: string
           notes: string | null
           unilateral: boolean
+          video_url: string | null
         }
         Insert: {
           archived?: boolean
           body_parts?: string[]
           created_at?: string
           default_reps?: string | null
+          cues?: string | null
           default_sets?: number | null
+          distance_unit?: string
           equipment?: string | null
           id?: string
+          loaded?: boolean
+          measure?: string
           movement?: string | null
           name: string
           notes?: string | null
           unilateral?: boolean
+          video_url?: string | null
         }
         Update: {
           archived?: boolean
           body_parts?: string[]
           created_at?: string
           default_reps?: string | null
+          cues?: string | null
           default_sets?: number | null
+          distance_unit?: string
           equipment?: string | null
           id?: string
+          loaded?: boolean
+          measure?: string
           movement?: string | null
           name?: string
           notes?: string | null
           unilateral?: boolean
+          video_url?: string | null
         }
         Relationships: []
       }
@@ -191,9 +206,11 @@ export type Database = {
       }
       set_logs: {
         Row: {
+          distance: number | null
           exercise_id: string
           id: string
           reps: number | null
+          seconds: number | null
           set_number: number
           updated_at: string
           user_id: string
@@ -202,9 +219,11 @@ export type Database = {
           workout_exercise_id: string | null
         }
         Insert: {
+          distance?: number | null
           exercise_id: string
           id?: string
           reps?: number | null
+          seconds?: number | null
           set_number: number
           updated_at?: string
           user_id?: string
@@ -213,9 +232,11 @@ export type Database = {
           workout_exercise_id?: string | null
         }
         Update: {
+          distance?: number | null
           exercise_id?: string
           id?: string
           reps?: number | null
+          seconds?: number | null
           set_number?: number
           updated_at?: string
           user_id?: string
@@ -328,8 +349,10 @@ export type Database = {
       previous_sets: {
         Args: { p_before: string; p_exercise_ids: string[] }
         Returns: {
+          distance: number | null
           exercise_id: string
           reps: number | null
+          seconds: number | null
           set_number: number
           weight: number | null
           workout_date: string
@@ -340,10 +363,30 @@ export type Database = {
         Returns: {
           exercise_id: string
           name: string
+          measure: string
+          loaded: boolean
+          distance_unit: string
           sessions: number
           last_date: string
           best_weight: number | null
           last_top_weight: number | null
+          best_reps: number | null
+          last_top_reps: number | null
+          best_seconds: number | null
+          last_top_seconds: number | null
+          best_distance: number | null
+          last_top_distance: number | null
+        }[]
+      }
+      my_bests: {
+        Args: { p_before: string; p_exercise_ids: string[] }
+        Returns: {
+          exercise_id: string
+          best_weight: number | null
+          best_e1rm: number | null
+          best_reps: number | null
+          best_seconds: number | null
+          best_distance: number | null
         }[]
       }
       set_admin: {

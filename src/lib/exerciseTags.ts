@@ -1,4 +1,5 @@
 import type { Exercise } from './data'
+import { measureLabel, specOf } from './measures'
 
 // Exercise tags: what the admin filters by when building a workout.
 // Keys match the check constraints on public.exercises.
@@ -42,7 +43,7 @@ export const movementLabel = (k: string | null | undefined) => label(MOVEMENTS, 
 export const bodyPartLabel = (k: string) => label(BODY_PARTS, k)
 export const equipmentLabel = (k: string | null | undefined) => label(EQUIPMENT, k)
 
-/** The tag fields an admin edits. */
+/** The fields an admin edits besides name and notes: tags, what it measures, and the how-to. */
 export type ExerciseTags = {
   movement: string | null
   body_parts: string[]
@@ -50,6 +51,11 @@ export type ExerciseTags = {
   unilateral: boolean
   default_sets: number | null
   default_reps: string | null
+  measure: string
+  loaded: boolean
+  distance_unit: string
+  video_url: string | null
+  cues: string | null
 }
 
 export const EMPTY_TAGS: ExerciseTags = {
@@ -59,6 +65,11 @@ export const EMPTY_TAGS: ExerciseTags = {
   unilateral: false,
   default_sets: null,
   default_reps: null,
+  measure: 'reps',
+  loaded: true,
+  distance_unit: 'yd',
+  video_url: null,
+  cues: null,
 }
 
 export function tagsOf(ex: Exercise): ExerciseTags {
@@ -69,6 +80,22 @@ export function tagsOf(ex: Exercise): ExerciseTags {
     unilateral: !!ex.unilateral,
     default_sets: ex.default_sets ?? null,
     default_reps: ex.default_reps ?? null,
+    measure: ex.measure ?? 'reps',
+    loaded: ex.loaded ?? true,
+    distance_unit: ex.distance_unit ?? 'yd',
+    video_url: ex.video_url ?? null,
+    cues: ex.cues ?? null,
+  }
+}
+
+/** Tidy the how-to before saving: a link without https:// gets it; blanks become empty. */
+export function cleanTags(t: ExerciseTags): ExerciseTags {
+  const url = (t.video_url ?? '').trim().replace(/\s+/g, '')
+  const cues = (t.cues ?? '').trim()
+  return {
+    ...t,
+    video_url: url ? (/^https?:\/\//i.test(url) ? url : `https://${url}`) : null,
+    cues: cues || null,
   }
 }
 
@@ -83,6 +110,8 @@ export function tagLabels(ex: Exercise): string[] {
   for (const b of ex.body_parts ?? []) out.push(bodyPartLabel(b))
   if (ex.equipment) out.push(equipmentLabel(ex.equipment))
   if (ex.unilateral) out.push('Single side')
+  const m = measureLabel(specOf(ex))
+  if (m) out.push(m)
   return out
 }
 

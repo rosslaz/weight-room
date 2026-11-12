@@ -18,6 +18,8 @@ import WeekStrip from '../components/WeekStrip'
 import { groupKind, itemLabel, toBlocks } from '../lib/groups'
 import { IconCheck, IconX } from '../components/Icons'
 import AnnouncementBoard from '../components/Announcements'
+import { amountField, amountFromTarget, amountLabel, amountOf, describeSet, formatAmount, parseAmount, specOf } from '../lib/measures'
+import { findPRs, prText, type Best } from '../lib/prs'
 
 type Entry = { w: string; r: string }
 const ek = (weId: string, n: number) => `${weId}:${n}`
@@ -54,6 +56,13 @@ export default function WorkoutDay() {
   const [entries, setEntries] = useState<Record<string, Entry>>({})
   const [shownRows, setShownRows] = useState<Record<string, number>>({})
   const [weekWorkouts, setWeekWorkouts] = useState<Set<string>>(new Set())
+  const [toast, setToast] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!toast) return
+    const t = window.setTimeout(() => setToast(null), 5000)
+    return () => window.clearTimeout(t)
+  }, [toast])
 
   const load = useCallback(
     async (quiet = false) => {
@@ -65,7 +74,7 @@ export default function WorkoutDay() {
         setDay(res.data)
         setFromCache(res.fromCache)
         setError(null)
-        setEntries(entriesFromLogs(logs))
+        setEntries(entriesFromLogs(logs, res.data))
         setShownRows({})
       } else {
         setDay(null)
@@ -106,18 +115,29 @@ export default function WorkoutDay() {
     entriesRef.current = entries
   }, [entries])
 
-  // Every edit saves: a set counts as logged once it has a weight. Clearing the weight removes it.
+  // Every edit saves. A set counts as logged once it has its main number: the weight, or for
+  // exercises without a weight, the reps / time / distance. Clearing that number removes the set.
   const updateEntry = useCallback(
     (item: WorkoutItem, n: number, next: Entry) => {
       const key = ek(item.id, n)
+      const spec = specOf(item.exercise)
       const before = entriesRef.current[key] ?? { w: '', r: '' }
-      const w = parseWeight(next.w)
-      const r = parseReps(next.r)
-      const wasLogged = typeof parseWeight(before.w) === 'number'
+      const w = spec.loaded ? parseWeight(next.w) : null
+      const a = parseAmount(spec, next.r)
+      const main = spec.loaded ? w : a
+      const wasLogged = typeof (spec.loaded ? parseWeight(before.w) : parseAmount(spec, before.r)) === 'number'
       const base = { workout_exercise_id: item.id, exercise_id: item.exercise_id, workout_date: date, set_number: n }
-      if (typeof w === 'number' && r !== 'invalid') {
-        enqueue(userId, { ...base, op: 'upsert', weight: w, reps: r })
-      } else if (w === null && wasLogged) {
+      if (typeof main === 'number' && w !== 'invalid' && a !== 'invalid') {
+        const field = amountField(spec)
+        enqueue(userId, {
+          ...base,
+          op: 'upsert',
+          weight: w,
+          reps: field === 'reps' ? a : null,
+          seconds: field === 'seconds' ? a : null,
+          distance: field === 'distance' ? a : null,
+        })
+      } else if (main === null && wasLogged) {
         enqueue(userId, { ...base, op: 'delete', weight: null, reps: null })
       }
       entriesRef.current = { ...entriesRef.current, [key]: next }
@@ -200,6 +220,8 @@ export default function WorkoutDay() {
                 unit={unit}
                 entries={entries}
                 previous={day.previous.filter((p) => p.exercise_id === item.exercise_id)}
+                best={day.bests?.find((b) => b.exercise_id === item.exercise_id)}
+                onPR={setToast}
                 minRows={shownRows[item.id] ?? 0}
                 onChange={updateEntry}
                 onAddRow={(current) => setShownRows((x) => ({ ...x, [item.id]: current + 1 }))}
@@ -230,16 +252,24 @@ export default function WorkoutDay() {
           })}
         </section>
       ))}
+
+      {toast && (
+        <div className="toast" role="status">
+          <strong>PR!</strong> {toast}
+        </div>
+      )}
     </div>
   )
 }
 
-function entriesFromLogs(logs: SetLog[]): Record<string, Entry> {
+function entriesFromLogs(logs: SetLog[], day: DayData): Record<string, Entry> {
+  const items = new Map(day.workouts.flatMap((w) => w.items).map((i) => [i.id, i]))
   const out: Record<string, Entry> = {}
   for (const l of logs) {
+    const spec = specOf(items.get(l.workout_exercise_id)?.exercise)
     out[ek(l.workout_exercise_id, l.set_number)] = {
       w: formatWeight(l.weight),
-      r: l.reps === null ? '' : String(l.reps),
+      r: formatAmount(spec, amountOf(spec, l)),
     }
   }
   return out
@@ -251,16 +281,33 @@ type BlockProps = {
   unit: string
   entries: Record<string, Entry>
   previous: PrevSet[]
+  best: Best | undefined
   minRows: number
   onChange: (item: WorkoutItem, n: number, e: Entry) => void
   onAddRow: (currentRows: number) => void
   onRemoveRow: (n: number) => void
+  onPR: (text: string) => void
 }
 
-function ExerciseBlock({ item, label, unit, entries, previous, minRows, onChange, onAddRow, onRemoveRow }: BlockProps) {
+function ExerciseBlock({
+  item,
+  label,
+  unit,
+  entries,
+  previous,
+  best,
+  minRows,
+  onChange,
+  onAddRow,
+  onRemoveRow,
+  onPR,
+}: BlockProps) {
+  const spec = specOf(item.exercise)
+  const { loaded } = spec
   const prevByN = useMemo(() => new Map(previous.map((p) => [p.set_number, p])), [previous])
   const lastPrev = previous.length ? previous[previous.length - 1] : undefined
-  const targetRepsNum = item.target_reps && /^\d+$/.test(item.target_reps.trim()) ? item.target_reps.trim() : null
+  const targetAmount = amountFromTarget(spec, item.target_reps)
+  const [howTo, setHowTo] = useState(false)
 
   // How many rows: the plan, anything already logged beyond it, plus rows the user added.
   let maxLogged = 0
@@ -272,28 +319,53 @@ function ExerciseBlock({ item, label, unit, entries, previous, minRows, onChange
   const numbers = Array.from({ length: rows }, (_, i) => i + 1)
 
   const entry = (n: number): Entry => entries[ek(item.id, n)] ?? { w: '', r: '' }
-  const loggedWeight = (n: number) => {
-    const v = parseWeight(entry(n).w)
-    return typeof v === 'number' ? v : null
-  }
+  const num = (v: number | null | 'invalid') => (typeof v === 'number' ? v : null)
+  const loggedWeight = (n: number) => (loaded ? num(parseWeight(entry(n).w)) : null)
+  const loggedAmount = (n: number) => num(parseAmount(spec, entry(n).r))
+  const isLogged = (n: number) => (loaded ? loggedWeight(n) : loggedAmount(n)) !== null
 
   const ghostW = (n: number): string => {
+    if (!loaded) return ''
     const p = prevByN.get(n)?.weight ?? (n > 1 ? loggedWeight(n - 1) : null) ?? lastPrev?.weight ?? null
     return formatWeight(p)
   }
-  const ghostR = (n: number): string => {
-    if (targetRepsNum) return targetRepsNum
-    const p = prevByN.get(n)?.reps ?? lastPrev?.reps ?? null
-    return p === null ? '' : String(p)
+  const ghostA = (n: number): string => {
+    if (targetAmount !== null) return formatAmount(spec, targetAmount)
+    const p = prevByN.get(n) ?? lastPrev
+    return formatAmount(spec, p ? amountOf(spec, p) : null)
   }
 
-  const doneCount = numbers.filter((n) => n <= item.target_sets && loggedWeight(n) !== null).length
+  const doneCount = numbers.filter((n) => n <= item.target_sets && isLogged(n)).length
   const complete = doneCount >= item.target_sets
+
+  // PRs: today's logged sets against the bests from before today.
+  const logged = numbers.filter(isLogged).map((n) => ({ n, weight: loggedWeight(n), amount: loggedAmount(n) }))
+  const prs = findPRs(spec, logged, best)
+  const prSets = new Set(prs.map((p) => p.setNumber))
+  const prKey = prs.map((p) => `${p.kind}:${p.value}`).join('|')
+  const seenPRs = useRef<string | null>(null)
+  useEffect(() => {
+    // Celebrate a PR when it happens, not when the screen opens with one already logged.
+    if (seenPRs.current === null) {
+      seenPRs.current = prKey
+      return
+    }
+    if (prKey && prKey !== seenPRs.current) {
+      const fresh = prs.filter((p) => !seenPRs.current!.split('|').includes(`${p.kind}:${p.value}`))
+      if (fresh.length) onPR(`${item.exercise.name}: ${prText(fresh[0], spec, unit, formatWeight)}`)
+    }
+    seenPRs.current = prKey
+  })
 
   const target = item.target_reps ? `${item.target_sets} × ${item.target_reps}` : `${item.target_sets} sets`
   const prevSummary = previous.length
-    ? previous.map((p) => `${formatWeight(p.weight)}${p.reps !== null ? ` × ${p.reps}` : ''}`).join(', ')
+    ? previous
+        .map((p) => describeSet(spec, p, formatWeight))
+        .filter(Boolean)
+        .join(', ')
     : null
+  const aLabel = amountLabel(spec)
+  const hasHowTo = !!(item.exercise.cues || item.exercise.video_url)
 
   const inputRefs = useRef<Record<number, HTMLInputElement | null>>({})
 
@@ -308,87 +380,130 @@ function ExerciseBlock({ item, label, unit, entries, previous, minRows, onChange
         </span>
       </div>
       {(item.notes || item.exercise.notes) && <p className="ex-notes">{item.notes || item.exercise.notes}</p>}
+      {hasHowTo && (
+        <button className="btn-link how-to-toggle" aria-expanded={howTo} onClick={() => setHowTo(!howTo)}>
+          {howTo ? 'Hide how-to' : 'How to do it'}
+        </button>
+      )}
+      {hasHowTo && howTo && (
+        <div className="how-to">
+          {item.exercise.cues && <p className="how-to-cues">{item.exercise.cues}</p>}
+          {item.exercise.video_url && (
+            <a href={item.exercise.video_url} target="_blank" rel="noreferrer noopener" className="btn btn-small">
+              Watch the demo video
+            </a>
+          )}
+        </div>
+      )}
       <p className="ex-last">
         {prevSummary ? (
           <>
             Last time, {formatMonthDay(previous[0].workout_date)}: {prevSummary}
           </>
-        ) : (
+        ) : loaded ? (
           'No history yet. Pick a starting weight.'
+        ) : (
+          'No history yet.'
         )}
       </p>
+      {prs.map((p) => (
+        <p key={p.kind} className="ex-pr">
+          <span className="pr-badge">PR</span> {prText(p, spec, unit, formatWeight)}
+        </p>
+      ))}
 
-      <div className="sets" role="table" aria-label={`${item.exercise.name} sets`}>
+      <div className={`sets ${loaded ? '' : 'sets-single'}`} role="table" aria-label={`${item.exercise.name} sets`}>
         <div className="sets-head" role="row">
           <span role="columnheader">Set</span>
-          <span role="columnheader">Weight ({unit})</span>
-          <span role="columnheader">Reps</span>
+          {loaded && <span role="columnheader">Weight ({unit})</span>}
+          <span role="columnheader">{aLabel}</span>
           <span role="columnheader" className="sr-only">
             Done
           </span>
         </div>
         {numbers.map((n) => {
           const e = entry(n)
-          const w = parseWeight(e.w)
-          const r = parseReps(e.r)
-          const logged = typeof w === 'number'
+          const w = loaded ? parseWeight(e.w) : null
+          const a = parseAmount(spec, e.r)
+          const done = isLogged(n)
           const gw = ghostW(n)
-          const gr = ghostR(n)
+          const ga = ghostA(n)
+          const mainGhost = loaded ? gw : ga
+          const mainValue = loaded ? w : a
           const removable = n === rows && n > item.target_sets && n > 1
+          const isPR = prSets.has(n)
+          const unitWord = aLabel.toLowerCase()
           return (
-            <div key={n} role="row" className={`set ${logged ? 'set-logged' : ''}`}>
+            <div key={n} role="row" className={`set ${done ? 'set-logged' : ''} ${isPR ? 'set-pr' : ''}`}>
               <span role="cell" className="set-n">
                 {n}
+                {isPR && <span className="pr-badge pr-badge-small">PR</span>}
               </span>
+              {loaded && (
+                <span role="cell">
+                  <input
+                    ref={(el) => {
+                      inputRefs.current[n] = el
+                    }}
+                    className={`num ${w === 'invalid' ? 'num-bad' : ''}`}
+                    inputMode="decimal"
+                    enterKeyHint="next"
+                    autoComplete="off"
+                    aria-label={`Set ${n} weight in ${unit}`}
+                    placeholder={gw}
+                    value={e.w}
+                    onChange={(ev) => onChange(item, n, { ...e, w: ev.target.value })}
+                  />
+                </span>
+              )}
               <span role="cell">
                 <input
                   ref={(el) => {
-                    inputRefs.current[n] = el
+                    if (!loaded) inputRefs.current[n] = el
                   }}
-                  className={`num ${w === 'invalid' ? 'num-bad' : ''}`}
-                  inputMode="decimal"
-                  enterKeyHint="next"
-                  autoComplete="off"
-                  aria-label={`Set ${n} weight in ${unit}`}
-                  placeholder={gw}
-                  value={e.w}
-                  onChange={(ev) => onChange(item, n, { ...e, w: ev.target.value })}
-                />
-              </span>
-              <span role="cell">
-                <input
-                  className={`num ${r === 'invalid' ? 'num-bad' : ''}`}
-                  inputMode="numeric"
+                  className={`num ${a === 'invalid' ? 'num-bad' : ''}`}
+                  inputMode={spec.measure === 'reps' ? 'numeric' : spec.measure === 'time' ? 'text' : 'decimal'}
                   enterKeyHint="done"
                   autoComplete="off"
-                  aria-label={`Set ${n} reps`}
-                  placeholder={gr}
+                  aria-label={`Set ${n} ${unitWord}`}
+                  placeholder={ga}
                   value={e.r}
-                  onChange={(ev) => onChange(item, n, { ...e, r: ev.target.value.replace(/[^\d]/g, '') })}
+                  onChange={(ev) =>
+                    onChange(item, n, {
+                      ...e,
+                      r: spec.measure === 'reps' ? ev.target.value.replace(/[^\d]/g, '') : ev.target.value,
+                    })
+                  }
                 />
               </span>
               <span role="cell" className="set-action">
-                {removable && !logged ? (
+                {removable && !done ? (
                   <button className="icon-btn set-remove" onClick={() => onRemoveRow(n)} aria-label={`Remove set ${n}`}>
                     <IconX />
                   </button>
                 ) : (
                   <button
-                    className={`check ${logged ? 'check-on' : ''}`}
-                    aria-pressed={logged}
+                    className={`check ${done ? 'check-on' : ''}`}
+                    aria-pressed={done}
                     aria-label={
-                      logged ? `Set ${n} logged` : gw ? `Log set ${n} at ${gw} ${unit}${gr ? ` for ${gr} reps` : ''}` : `Log set ${n}`
+                      done
+                        ? `Set ${n} logged`
+                        : mainGhost
+                          ? loaded
+                            ? `Log set ${n} at ${gw} ${unit}${ga ? ` for ${ga} ${unitWord}` : ''}`
+                            : `Log set ${n}: ${ga} ${unitWord}`
+                          : `Log set ${n}`
                     }
                     onClick={() => {
-                      if (logged) {
-                        if (!e.r && gr) onChange(item, n, { ...e, r: gr })
+                      if (done) {
+                        if (loaded && !e.r && ga) onChange(item, n, { ...e, r: ga })
                         return
                       }
-                      if (!gw && w === null) {
+                      if (!mainGhost && mainValue === null) {
                         inputRefs.current[n]?.focus()
                         return
                       }
-                      onChange(item, n, { w: e.w || gw, r: e.r || gr })
+                      onChange(item, n, { w: loaded ? e.w || gw : '', r: e.r || ga })
                     }}
                   >
                     <IconCheck />

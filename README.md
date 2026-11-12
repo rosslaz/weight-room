@@ -46,6 +46,27 @@ insert into private.admin_emails (email) values ('someone@example.com');
 the pickleball app. Row-level security still keeps each account to its own data. Admins can be protected with
 emailed codes (below).
 
+## What athletes log
+
+Each exercise says what's logged per set (Admin → Exercises → Edit → "Athletes log"): weight × reps, reps only
+(pull-ups, push-ups), time (planks; type 45 or 1:30), or distance in yards or meters (carries, sled pushes). Time and
+distance can also take a weight. Stored in `exercises.measure` / `loaded` / `distance_unit`; sets go in
+`set_logs.reps`, `seconds` or `distance`. A set counts as logged once it has its main number: the weight, or for
+exercises without a weight, the reps/time/distance.
+
+## PRs
+
+A set is a PR when it beats everything the athlete logged on that exercise before that day: heaviest weight and best
+estimated max (Epley, from sets of 2–12 reps) for weighted exercises; most reps, longest time or farthest distance
+otherwise. The first session of an exercise never counts. The workout screen marks the set, says what it beat, and
+pops a "PR!" message the moment it happens. The exercise's history page shows the athlete's bests with dates and marks
+each set that was a PR when it happened. Bests come from the `my_bests` RPC.
+
+## How-to
+
+Each exercise can have coaching cues and a demo video link (Edit → "How-to for athletes"; "Find a video on YouTube"
+searches for the exercise). Athletes see a "How to do it" button on that exercise in their workout.
+
 ## Deleting accounts
 
 Super users: Admin → People → Manage → Delete account. It shows how many sets the person has logged, then deletes

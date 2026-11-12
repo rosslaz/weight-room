@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { Exercise } from '../../lib/data'
-import { EMPTY_FILTER, EMPTY_TAGS, isUntagged, matchesFilter, tagsOf, type ExerciseTags } from '../../lib/exerciseTags'
+import { EMPTY_FILTER, EMPTY_TAGS, cleanTags, isUntagged, matchesFilter, tagsOf, type ExerciseTags } from '../../lib/exerciseTags'
 import { STARTER_EXERCISES } from '../../lib/starterExercises'
 import ExerciseFilters from '../../components/ExerciseFilters'
 import ExerciseTagFields from '../../components/ExerciseTagFields'
@@ -123,7 +123,7 @@ function NewExercise({ onDone, onCancel, onError }: { onDone: () => void; onCanc
     const n = name.trim()
     if (!n) return
     setBusy(true)
-    const { error } = await supabase.from('exercises').insert({ name: n, notes: notes.trim() || null, ...tags })
+    const { error } = await supabase.from('exercises').insert({ name: n, notes: notes.trim() || null, ...cleanTags(tags) })
     setBusy(false)
     if (error) return onError(error.code === '23505' ? dupMessage(n) : error.message)
     onDone()
@@ -136,7 +136,7 @@ function NewExercise({ onDone, onCancel, onError }: { onDone: () => void; onCanc
         <span className="field-label">Name</span>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Romanian deadlift" autoFocus />
       </label>
-      <ExerciseTagFields value={tags} onChange={setTags} />
+      <ExerciseTagFields value={tags} onChange={setTags} name={name} />
       <label className="field">
         <span className="field-label">Coaching note</span>
         <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional, e.g. 3 sec lower" />
@@ -253,7 +253,7 @@ function ExerciseRow({ ex, onChanged, onError }: { ex: Exercise; onChanged: () =
     setBusy(true)
     const { error } = await supabase
       .from('exercises')
-      .update({ name: name.trim() || ex.name, notes: notes.trim() || null, ...tags })
+      .update({ name: name.trim() || ex.name, notes: notes.trim() || null, ...cleanTags(tags) })
       .eq('id', ex.id)
     setBusy(false)
     if (error) return onError(error.code === '23505' ? dupMessage(name.trim()) : error.message)
@@ -286,7 +286,7 @@ function ExerciseRow({ ex, onChanged, onError }: { ex: Exercise; onChanged: () =
             <span className="field-label">Name</span>
             <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
           </label>
-          <ExerciseTagFields value={tags} onChange={setTags} />
+          <ExerciseTagFields value={tags} onChange={setTags} name={name} />
           <label className="field">
             <span className="field-label">Coaching note</span>
             <input value={notes} onChange={(e) => setNotes(e.target.value)} />

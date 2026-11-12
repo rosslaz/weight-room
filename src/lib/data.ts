@@ -3,6 +3,7 @@ import { supabase, isNetworkError } from './supabase'
 import { addDays, startOfWeek } from './dates'
 import { readJSON, writeJSON, getQueue, type QueueItem } from './offline'
 import { isVisibleTo } from './sports'
+import type { Best } from './prs'
 
 export type Exercise = Row<'exercises'>
 /** A person, with the sports they play and (for sport admins) the sports they run. */
@@ -18,6 +19,8 @@ export type SetLog = {
   set_number: number
   weight: number | null
   reps: number | null
+  seconds?: number | null
+  distance?: number | null
 }
 
 export type PrevSet = {
@@ -26,6 +29,8 @@ export type PrevSet = {
   set_number: number
   weight: number | null
   reps: number | null
+  seconds?: number | null
+  distance?: number | null
 }
 
 export type DayData = {
@@ -33,6 +38,8 @@ export type DayData = {
   workouts: Workout[]
   logs: SetLog[]
   previous: PrevSet[]
+  /** Bests before this day, for PRs. Missing in copies saved by older versions. */
+  bests?: Best[]
   nextDate: string | null
   fetchedAt: number
 }
@@ -84,21 +91,25 @@ async function fetchDayFromServer(uid: string, date: string, sportIds: string[])
 
   let logs: SetLog[] = []
   let previous: PrevSet[] = []
+  let bests: Best[] = []
   let nextDate: string | null = null
 
   if (weIds.length) {
-    const [logsRes, prevRes] = await Promise.all([
+    const [logsRes, prevRes, bestRes] = await Promise.all([
       supabase
         .from('set_logs')
-        .select('workout_exercise_id, exercise_id, workout_date, set_number, weight, reps')
+        .select('workout_exercise_id, exercise_id, workout_date, set_number, weight, reps, seconds, distance')
         .eq('user_id', uid)
         .in('workout_exercise_id', weIds),
       supabase.rpc('previous_sets', { p_exercise_ids: exIds, p_before: date }),
+      supabase.rpc('my_bests', { p_exercise_ids: exIds, p_before: date }),
     ])
     if (logsRes.error) throw logsRes.error
     if (prevRes.error) throw prevRes.error
     logs = (logsRes.data ?? []) as SetLog[]
     previous = prevRes.data ?? []
+    // PRs are a bonus: a hiccup here shouldn't stop the workout from loading.
+    bests = bestRes.error ? [] : (bestRes.data ?? [])
   } else {
     const { data: next, error: nextErr } = await supabase
       .from('workouts')
@@ -110,7 +121,7 @@ async function fetchDayFromServer(uid: string, date: string, sportIds: string[])
     nextDate = visibleDates((next ?? []) as DatedRow[], sportIds)[0] ?? null
   }
 
-  return { date, workouts, logs, previous, nextDate, fetchedAt: Date.now() }
+  return { date, workouts, logs, previous, bests, nextDate, fetchedAt: Date.now() }
 }
 
 /** Loads a day's workouts, this user's logs, and last-time suggestions. Falls back to the on-device copy offline. */
@@ -197,6 +208,8 @@ export function mergeQueue(logs: SetLog[], queue: QueueItem[]): SetLog[] {
         set_number: q.set_number,
         weight: q.weight,
         reps: q.reps,
+        seconds: q.seconds ?? null,
+        distance: q.distance ?? null,
       })
   }
   return [...map.values()]

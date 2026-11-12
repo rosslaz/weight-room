@@ -31,6 +31,9 @@ export type QueueItem = {
   set_number: number
   weight: number | null
   reps: number | null
+  /** Missing on items queued by older versions. */
+  seconds?: number | null
+  distance?: number | null
   queuedAt: number
 }
 
@@ -101,6 +104,8 @@ async function sendItem(uid: string, it: QueueItem) {
         set_number: it.set_number,
         weight: it.weight,
         reps: it.reps,
+        seconds: it.seconds ?? null,
+        distance: it.distance ?? null,
       },
       { onConflict: 'user_id,workout_exercise_id,set_number' },
     )
@@ -133,6 +138,8 @@ async function doFlush(uid: string): Promise<void> {
         set_number: it.set_number,
         weight: it.weight,
         reps: it.reps,
+        seconds: it.seconds ?? null,
+        distance: it.distance ?? null,
       })),
       { onConflict: 'user_id,workout_exercise_id,set_number' },
     )
