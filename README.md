@@ -42,8 +42,32 @@ Admin → People → Manage → Make super user, or in the Supabase SQL editor:
 insert into private.admin_emails (email) values ('someone@example.com');
 ```
 
-**Trade-off of email-only sign-in:** anyone who types a person's email is signed in as them, including an admin's.
-That's the same model as the pickleball app. Row-level security still keeps each account to its own data.
+**Trade-off of email-only sign-in:** anyone who types a player's email is signed in as them. That's the same model as
+the pickleball app. Row-level security still keeps each account to its own data. Admins can be protected with
+emailed codes (below).
+
+## Announcements
+
+Admin → Announce (or "Post an announcement" on the workout screen). A post goes to one or more sports or to
+Everyone, and shows through a chosen day (or until removed) as a note pinned to the top of the workout screen, on
+today and upcoming days. Players can hide a note on their phone; notes are saved on the phone for no-signal use.
+There are no replies and no phone notifications: players see it the next time they open the app. Tables
+`announcements` and `announcement_sports`; posting goes through `post_announcement`, which applies the same rules as
+workouts (sport admins post only to sports they run; Everyone is super-user only).
+
+## Admin sign-in codes
+
+When on, super users and sport admins sign in with a code emailed by Supabase Auth instead of the instant email-only
+sign-in. Players are unaffected. A super user turns it on in Account → Admin sign-in codes after a test code arrives,
+so nobody gets locked out. Turning it on signs admins out of their other devices, and anyone made an admin while it's
+on is signed out and signs back in with a code.
+
+Setup in the Supabase dashboard:
+1. Authentication → Emails → Magic Link: add `{{ .Token }}` to the message.
+2. Authentication → Emails → SMTP Settings: custom SMTP. The built-in sender only reaches members of the Supabase
+   team and only about 2 emails an hour, so coaches won't get codes without this.
+
+Emergency off switch (SQL editor): `update private.settings set value = 'false' where key = 'admin_sign_in_code';`
 
 ## Run locally (PowerShell)
 
@@ -76,8 +100,10 @@ Key pieces:
 
 ## Sign-in function
 
-`supabase/functions/email-login` creates the account on first use and returns a one-time token, which the app exchanges
-for a normal Supabase session. It's deployed with JWT verification off because callers aren't signed in yet.
+`supabase/functions/email-login` creates the account on first use. For players it returns a one-time token, which the
+app exchanges for a normal Supabase session. For admins (when codes are on) it has Supabase Auth email a code and
+returns `code_required`; the app then verifies the code. It's deployed with JWT verification off because callers
+aren't signed in yet.
 
 ## App icons and logo
 

@@ -3,6 +3,54 @@ export type Database = {
   __InternalSupabase: { PostgrestVersion: '14.18' }
   public: {
     Tables: {
+      announcements: {
+        Row: {
+          author_id: string | null
+          author_name: string
+          body: string
+          created_at: string
+          id: string
+          show_until: string | null
+        }
+        Insert: {
+          author_id?: string | null
+          author_name?: string
+          body: string
+          created_at?: string
+          id?: string
+          show_until?: string | null
+        }
+        Update: {
+          author_id?: string | null
+          author_name?: string
+          body?: string
+          created_at?: string
+          id?: string
+          show_until?: string | null
+        }
+        Relationships: []
+      }
+      announcement_sports: {
+        Row: { announcement_id: string; sport_id: string }
+        Insert: { announcement_id: string; sport_id: string }
+        Update: { announcement_id?: string; sport_id?: string }
+        Relationships: [
+          {
+            foreignKeyName: 'announcement_sports_announcement_id_fkey'
+            columns: ['announcement_id']
+            isOneToOne: false
+            referencedRelation: 'announcements'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'announcement_sports_sport_id_fkey'
+            columns: ['sport_id']
+            isOneToOne: false
+            referencedRelation: 'sports'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       exercises: {
         Row: {
           archived: boolean
@@ -249,6 +297,18 @@ export type Database = {
     }
     Views: { [_ in never]: never }
     Functions: {
+      post_announcement: {
+        Args: { p_body: string; p_show_until: string | null; p_sport_ids: string[] }
+        Returns: string
+      }
+      admin_sign_in_code_status: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      set_admin_sign_in_code: {
+        Args: { p_on: boolean }
+        Returns: undefined
+      }
       create_workout: {
         Args: { p_date: string; p_notes: string | null; p_sport_ids: string[]; p_title: string }
         Returns: string

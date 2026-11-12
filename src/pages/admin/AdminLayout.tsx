@@ -15,6 +15,12 @@ export default function AdminLayout() {
         <NavLink to="/admin/people" className={({ isActive }) => (isActive ? 'subnav-link is-active' : 'subnav-link')}>
           People
         </NavLink>
+        <NavLink
+          to="/admin/announcements"
+          className={({ isActive }) => (isActive ? 'subnav-link is-active' : 'subnav-link')}
+        >
+          Announce
+        </NavLink>
       </nav>
       {!online && <p className="banner">You're offline. Admin changes need a connection.</p>}
       <Outlet />

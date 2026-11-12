@@ -25,6 +25,12 @@ export default function People() {
   const [error, setError] = useState<string | null>(null)
   const [show, setShow] = useState('all') // 'all' | 'none' | sport id
   const [open, setOpen] = useState<string | null>(null)
+  const [codesOn, setCodesOn] = useState(false)
+
+  useEffect(() => {
+    if (!isSuper) return
+    void supabase.rpc('admin_sign_in_code_status').then(({ data }) => setCodesOn(!!data))
+  }, [isSuper])
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -155,6 +161,7 @@ export default function People() {
                     <ManagePerson
                       person={p}
                       isSelf={p.id === userId}
+                      codesOn={codesOn}
                       sports={allSports}
                       onPlays={(ids) => void toggle(p, 'profile_sports', ids)}
                       onAdminOf={(ids) => void toggle(p, 'sport_admins', ids)}
@@ -196,6 +203,7 @@ function PersonTags({ person, sports }: { person: Person; sports: Sport[] | null
 function ManagePerson({
   person,
   isSelf,
+  codesOn,
   sports,
   onPlays,
   onAdminOf,
@@ -203,6 +211,7 @@ function ManagePerson({
 }: {
   person: Person
   isSelf: boolean
+  codesOn: boolean
   sports: Sport[] | null
   onPlays: (ids: string[]) => void
   onAdminOf: (ids: string[]) => void
@@ -221,8 +230,10 @@ function ManagePerson({
         <span className="field-label">Admin for</span>
         <SportPicker sports={pickable(person.admin_sport_ids)} value={person.admin_sport_ids} onChange={onAdminOf} />
         <span className="hint">
-          A sport admin builds that sport’s workouts, adds exercises, and sees its players. They’ll see the Admin tab
-          the next time they open the app.
+          A sport admin builds that sport’s workouts and announcements, adds exercises, and sees its players.{' '}
+          {codesOn
+            ? 'Sign-in codes are on, so a new admin is signed out and signs back in with a code from their email.'
+            : 'They’ll see the Admin tab the next time they open the app.'}
         </span>
       </div>
       <div className="field">

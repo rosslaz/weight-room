@@ -17,6 +17,7 @@ import Schedule from './pages/admin/Schedule'
 import WorkoutEditor from './pages/admin/WorkoutEditor'
 import Exercises from './pages/admin/Exercises'
 import People from './pages/admin/People'
+import AdminAnnouncements from './pages/admin/Announcements'
 import SyncStatus from './components/SyncStatus'
 import { IconAccount, IconBoard, IconHistory, IconWrench } from './components/Icons'
 
@@ -91,6 +92,7 @@ function SignedInApp({ uid, isAdmin, sportKey }: { uid: string; isAdmin: boolean
               <Route path="workout/:id" element={<WorkoutEditor />} />
               <Route path="exercises" element={<Exercises />} />
               <Route path="people" element={<People />} />
+              <Route path="announcements" element={<AdminAnnouncements />} />
             </Route>
           )}
           <Route path="*" element={<Navigate to="/" replace />} />

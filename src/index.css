@@ -1075,12 +1075,20 @@ select {
 
 .subnav {
   display: flex;
-  gap: 22px;
+  gap: 20px;
   border-bottom: 1px solid var(--line);
   margin: 0 0 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.subnav::-webkit-scrollbar {
+  display: none;
 }
 
 .subnav-link {
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 10px 0;
   color: var(--ink-2);
   font-weight: 600;
@@ -1535,4 +1543,140 @@ select {
 
 .inline-form input::placeholder {
   color: var(--ghost);
+}
+
+/* ---------- announcements: notes pinned to the board ---------- */
+
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 16px;
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 6px 10px 12px;
+  background: var(--done-soft);
+  border-left: 5px solid var(--done);
+  border-radius: 6px;
+  box-shadow: 0 1px 0 rgba(23, 32, 42, 0.12);
+}
+
+.notice-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.notice-body {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.notice-body a {
+  color: var(--green);
+}
+
+.notice-meta {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--done-ink);
+}
+
+.notice-x {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -6px 0 -6px 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--done-ink);
+}
+
+.notice-x svg {
+  width: 20px;
+  height: 20px;
+}
+
+.notice-post {
+  align-self: flex-end;
+  font-size: 14.5px;
+  padding: 2px 0;
+}
+
+.notices-admin .notice {
+  align-items: center;
+  padding-right: 10px;
+}
+
+.notices-ended .notice {
+  background: var(--surface);
+  border-left-color: var(--line-strong);
+}
+
+.notices-ended .notice-body {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.notices-ended .notice-meta {
+  color: var(--ghost);
+}
+
+.notice-confirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.until-date {
+  margin-top: 6px;
+  max-width: 220px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 17px;
+}
+
+/* ---------- sign-in codes ---------- */
+
+.field input.code-input {
+  font-size: 26px;
+  letter-spacing: 0.3em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: 15.5px;
+}
+
+.steps code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #e8ecef;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.admin-codes p {
+  margin: 0;
 }

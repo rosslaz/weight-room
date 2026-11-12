@@ -99,6 +99,8 @@ export default function Account() {
         </section>
       )}
 
+      {profile?.is_admin && <AdminSignInCodes />}
+
       <section className="section">
         {pending > 0 && (
           <p className="hint">
@@ -168,6 +170,146 @@ function MySports() {
           {profile?.is_admin
             ? 'You’re a super user: you manage every sport. Pick none here to see every workout on your Today screen.'
             : `You’re an admin for ${runs.join(' and ')}, so those workouts show on your Today screen too.`}
+        </p>
+      )}
+    </section>
+  )
+}
+
+// Super users only: turn on emailed sign-in codes for admins, after proving the code email arrives.
+function AdminSignInCodes() {
+  const { email } = useUser()
+  const online = useOnline()
+  const [on, setOn] = useState<boolean | null>(null)
+  const [step, setStep] = useState<'idle' | 'sent'>('idle')
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    void supabase.rpc('admin_sign_in_code_status').then(({ data, error }) => {
+      if (!error) setOn(!!data)
+    })
+  }, [])
+
+  async function sendTest() {
+    setBusy(true)
+    setError(null)
+    setMsg(null)
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })
+    setBusy(false)
+    if (error) {
+      const c = (error as { code?: string }).code
+      return setError(
+        c === 'email_address_not_authorized'
+          ? 'Supabase’s built-in email won’t send to this address. Set up custom SMTP (step 2), then try again.'
+          : c === 'over_email_send_rate_limit'
+            ? 'Supabase’s email limit for this hour is used up. Try again later, or set up custom SMTP (step 2).'
+            : error.message,
+      )
+    }
+    setStep('sent')
+    setCode('')
+  }
+
+  async function turnOn(e: FormEvent) {
+    e.preventDefault()
+    const token = code.replace(/\D/g, '')
+    if (token.length < 6) return setError('Enter the code from the email.')
+    setBusy(true)
+    setError(null)
+    const verified = await supabase.auth.verifyOtp({ email, token, type: 'email' })
+    if (verified.error) {
+      setBusy(false)
+      return setError('That code didn’t work. If the email had a link but no code, do step 1 first.')
+    }
+    const { error } = await supabase.rpc('set_admin_sign_in_code', { p_on: true })
+    setBusy(false)
+    if (error) return setError(error.message)
+    setOn(true)
+    setStep('idle')
+    setMsg('On. Admins on other phones and computers are signed out and sign back in with a code. You stay signed in here.')
+  }
+
+  async function turnOff() {
+    setBusy(true)
+    setError(null)
+    setMsg(null)
+    const { error } = await supabase.rpc('set_admin_sign_in_code', { p_on: false })
+    setBusy(false)
+    if (error) return setError(error.message)
+    setOn(false)
+  }
+
+  if (on === null) return null
+  return (
+    <section className="section stack admin-codes">
+      <h2 className="section-title">Admin sign-in codes</h2>
+      {on ? (
+        <>
+          <p>
+            <strong>On.</strong> Super users and sport admins get a code by email when they sign in on a new phone.
+            Players still sign in with just their email.
+          </p>
+          <button className="btn" onClick={() => void turnOff()} disabled={busy || !online}>
+            Turn off
+          </button>
+        </>
+      ) : (
+        <>
+          <p>
+            <strong>Off.</strong> Anyone who types an admin’s email is signed in as that admin.
+          </p>
+          <ol className="steps">
+            <li>
+              In Supabase, open Authentication → Emails → <strong>Magic Link</strong> and add{' '}
+              <code>{'{{ .Token }}'}</code> to the message (for example “Your Weight Room code is {'{{ .Token }}'}”).
+            </li>
+            <li>
+              For codes to reach coaches other than you, set up custom SMTP under Authentication → Emails → SMTP
+              Settings. Supabase’s built-in email only sends to your Supabase team, about 2 emails an hour.
+            </li>
+            <li>Send yourself a test code and enter it here. That turns codes on.</li>
+          </ol>
+          {step === 'idle' ? (
+            <button className="btn btn-primary" onClick={() => void sendTest()} disabled={busy || !online}>
+              {busy ? 'Sending…' : 'Email me a test code'}
+            </button>
+          ) : (
+            <form className="stack" onSubmit={turnOn}>
+              <p className="hint">Sent to {email}. It can take a minute, so check spam too.</p>
+              <label className="field">
+                <span className="field-label">Code</span>
+                <input
+                  className="code-input"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={10}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ''))}
+                />
+              </label>
+              <div className="row-tight">
+                <button className="btn btn-primary" disabled={busy}>
+                  {busy ? 'Checking…' : 'Check code and turn on'}
+                </button>
+                <button type="button" className="btn-link" onClick={() => setStep('idle')}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+        </>
+      )}
+      {msg && (
+        <p className="note" role="status">
+          {msg}
+        </p>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
         </p>
       )}
     </section>

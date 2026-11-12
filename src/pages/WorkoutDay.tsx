@@ -17,6 +17,7 @@ import { enqueue, flush } from '../lib/offline'
 import WeekStrip from '../components/WeekStrip'
 import { groupKind, itemLabel, toBlocks } from '../lib/groups'
 import { IconCheck, IconX } from '../components/Icons'
+import AnnouncementBoard from '../components/Announcements'
 
 type Entry = { w: string; r: string }
 const ek = (weId: string, n: number) => `${weId}:${n}`
@@ -141,6 +142,15 @@ export default function WorkoutDay() {
           </button>
         )}
       </header>
+
+      {date >= today && (
+        <AnnouncementBoard
+          uid={userId}
+          today={today}
+          sportIds={sportKey ? sportKey.split(',') : []}
+          canPost={!!profile?.is_admin || (profile?.admin_sport_ids?.length ?? 0) > 0}
+        />
+      )}
 
       {fromCache && (
         <p className="banner" role="status">
