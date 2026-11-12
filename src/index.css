@@ -1876,3 +1876,21 @@ select {
   background: var(--green-soft);
   color: var(--green-deep);
 }
+
+/* ---------- version ---------- */
+
+.app-version {
+  margin-top: 28px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.app-version p {
+  margin: 0 0 4px;
+}
+
+.app-version .btn-link {
+  font-size: 14.5px;
+}

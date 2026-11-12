@@ -2,11 +2,12 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUser } from '../lib/auth'
 import { getQueue } from '../lib/offline'
-import { supabase } from '../lib/supabase'
+import { APP_NAME, supabase } from '../lib/supabase'
 import { useOnline } from '../lib/hooks'
 import { getInstallPrompt, onInstallPromptChange, promptInstall } from '../lib/install'
 import { activeSports, sportNames, useSports } from '../lib/sports'
 import SportPicker from '../components/SportPicker'
+import { APP_BUILT, APP_COMMIT, APP_VERSION, checkForUpdate } from '../lib/version'
 
 export default function Account() {
   const { userId, email, profile, setProfile, signOut } = useUser()
@@ -118,7 +119,47 @@ export default function Account() {
           Sign out
         </button>
       </section>
+
+      <AppVersion />
     </div>
+  )
+}
+
+function AppVersion() {
+  const [status, setStatus] = useState<string | null>(null)
+  const built = new Date(APP_BUILT)
+  return (
+    <footer className="app-version">
+      <p>
+        {APP_NAME} <strong>version {APP_VERSION}</strong>
+        <br />
+        Built {built.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+        {APP_COMMIT && ` · ${APP_COMMIT}`}
+      </p>
+      <button
+        className="btn-link"
+        onClick={async () => {
+          setStatus('Checking…')
+          const r = await checkForUpdate()
+          setStatus(
+            r === 'updating'
+              ? 'A new version is downloading. The app reloads itself when it’s ready.'
+              : r === 'current'
+                ? 'You’re on the latest version.'
+                : navigator.onLine
+                  ? 'Couldn’t check from this browser. Close the app fully and reopen it to update.'
+                  : 'You’re offline. Connect to check for updates.',
+          )
+        }}
+      >
+        Check for updates
+      </button>
+      {status && (
+        <p className="hint" role="status">
+          {status}
+        </p>
+      )}
+    </footer>
   )
 }
 

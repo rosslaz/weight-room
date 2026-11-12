@@ -97,6 +97,12 @@ Setup in the Supabase dashboard:
 
 Emergency off switch (SQL editor): `update private.settings set value = 'false' where key = 'admin_sign_in_code';`
 
+## Version
+
+Currently 0.9.0 (pre-launch). The number lives in `package.json` and shows at the bottom of the Account screen with
+the build date and commit, next to a "Check for updates" button. Each release bumps it and adds a line to
+`CHANGELOG.md`: a new feature bumps the middle number, a fix the last.
+
 ## Run locally (PowerShell)
 
 ```powershell

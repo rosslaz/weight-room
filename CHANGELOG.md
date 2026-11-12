@@ -1,0 +1,37 @@
+# Changelog
+
+Versions before 1.0 are the build-up to launch. A new feature bumps the middle number (0.10.0); a fix bumps the
+last (0.9.1). The version shows at the bottom of the Account screen.
+
+## 0.9.0 — 2026-11-12
+- Exercises say what athletes log: weight × reps, reps only, time, or distance (yd/m), optionally with weight.
+- PRs: heaviest, best estimated max, most reps, longest, farthest; marked on the set, celebrated, and listed with
+  dates on each exercise's history page.
+- Coaching cues and demo video links per exercise ("How to do it").
+- Version number and "Check for updates" on the Account screen.
+
+## 0.8.0 — 2026-11-12
+- Super users can delete accounts.
+
+## 0.7.0 — 2026-11-12
+- Announcements per sport (or everyone), with an end date.
+- Emailed sign-in codes for admins (off until a super user turns them on).
+
+## 0.6.0 — 2026-11-12
+- Sports: people pick theirs at sign-up; workouts are per sport or for everyone.
+- Super users and per-sport admins; sport management.
+
+## 0.5.0 — 2026-11-11
+- Supersets, tri-sets and giant sets.
+
+## 0.4.0 — 2026-11-11
+- Exercise tags (push/pull, body part, equipment, single side, default sets/reps) and filters; common exercises.
+
+## 0.3.0 — 2026-10-09
+- Falcon logo and team colors.
+
+## 0.2.0 — 2026-10-09
+- Email-only sign-in; admins set by email.
+
+## 0.1.0 — 2026-10-09
+- First version: scheduled workouts, set logging with last time's numbers suggested, history, works offline.
