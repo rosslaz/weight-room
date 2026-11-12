@@ -29,6 +29,8 @@ export const EQUIPMENT = [
   { key: 'bodyweight', label: 'Bodyweight' },
   { key: 'band', label: 'Band' },
   { key: 'med_ball', label: 'Med ball' },
+  { key: 'sled', label: 'Sled' },
+  { key: 'landmine', label: 'Landmine' },
   { key: 'other', label: 'Other' },
 ] as const
 
@@ -49,6 +51,7 @@ export type ExerciseTags = {
   body_parts: string[]
   equipment: string | null
   unilateral: boolean
+  plyo: boolean
   default_sets: number | null
   default_reps: string | null
   measure: string
@@ -63,6 +66,7 @@ export const EMPTY_TAGS: ExerciseTags = {
   body_parts: [],
   equipment: null,
   unilateral: false,
+  plyo: false,
   default_sets: null,
   default_reps: null,
   measure: 'reps',
@@ -78,6 +82,7 @@ export function tagsOf(ex: Exercise): ExerciseTags {
     body_parts: ex.body_parts ?? [],
     equipment: ex.equipment ?? null,
     unilateral: !!ex.unilateral,
+    plyo: !!ex.plyo,
     default_sets: ex.default_sets ?? null,
     default_reps: ex.default_reps ?? null,
     measure: ex.measure ?? 'reps',
@@ -110,6 +115,7 @@ export function tagLabels(ex: Exercise): string[] {
   for (const b of ex.body_parts ?? []) out.push(bodyPartLabel(b))
   if (ex.equipment) out.push(equipmentLabel(ex.equipment))
   if (ex.unilateral) out.push('Single side')
+  if (ex.plyo) out.push('Plyo')
   const m = measureLabel(specOf(ex))
   if (m) out.push(m)
   return out
@@ -123,6 +129,7 @@ export type ExerciseFilter = {
   bodyParts: string[]
   equipment: string[]
   singleSideOnly: boolean
+  plyoOnly: boolean
   untaggedOnly: boolean
 }
 
@@ -132,6 +139,7 @@ export const EMPTY_FILTER: ExerciseFilter = {
   bodyParts: [],
   equipment: [],
   singleSideOnly: false,
+  plyoOnly: false,
   untaggedOnly: false,
 }
 
@@ -142,6 +150,7 @@ export function isFilterActive(f: ExerciseFilter): boolean {
     f.bodyParts.length > 0 ||
     f.equipment.length > 0 ||
     f.singleSideOnly ||
+    f.plyoOnly ||
     f.untaggedOnly
   )
 }
@@ -154,6 +163,7 @@ export function matchesFilter(ex: Exercise, f: ExerciseFilter): boolean {
   if (f.bodyParts.length && !(ex.body_parts ?? []).some((b) => f.bodyParts.includes(b))) return false
   if (f.equipment.length && !f.equipment.includes(ex.equipment ?? '')) return false
   if (f.singleSideOnly && !ex.unilateral) return false
+  if (f.plyoOnly && !ex.plyo) return false
   if (f.untaggedOnly && !isUntagged(ex)) return false
   return true
 }

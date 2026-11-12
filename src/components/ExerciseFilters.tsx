@@ -43,6 +43,10 @@ export default function ExerciseFilters({ value: f, onChange, shown, total, show
             {m.label}
           </Chip>
         ))}
+        <span className="chip-gap" aria-hidden="true" />
+        <Chip on={f.plyoOnly} onClick={() => set({ plyoOnly: !f.plyoOnly })}>
+          Plyo
+        </Chip>
       </div>
 
       <div className="chip-row" role="group" aria-label="Body part">

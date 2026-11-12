@@ -67,6 +67,7 @@ export type Database = {
           movement: string | null
           name: string
           notes: string | null
+          plyo: boolean
           unilateral: boolean
           video_url: string | null
         }
@@ -85,6 +86,7 @@ export type Database = {
           movement?: string | null
           name: string
           notes?: string | null
+          plyo?: boolean
           unilateral?: boolean
           video_url?: string | null
         }
@@ -103,6 +105,7 @@ export type Database = {
           movement?: string | null
           name?: string
           notes?: string | null
+          plyo?: boolean
           unilateral?: boolean
           video_url?: string | null
         }

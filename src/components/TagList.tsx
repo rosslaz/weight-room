@@ -6,10 +6,11 @@ import { measureLabel, specOf } from '../lib/measures'
 export default function TagList({ ex, emptyText }: { ex: Exercise; emptyText?: string }) {
   const parts = ex.body_parts ?? []
   const measure = measureLabel(specOf(ex))
-  const any = ex.movement || parts.length || ex.equipment || ex.unilateral || measure
+  const any = ex.movement || parts.length || ex.equipment || ex.unilateral || ex.plyo || measure
   if (!any) return emptyText ? <span className="tags tags-empty">{emptyText}</span> : null
   return (
     <span className="tags">
+      {ex.plyo && <span className="tag-s tag-plyo">Plyo</span>}
       {ex.movement && <span className={`tag-s tag-move tag-${ex.movement}`}>{movementLabel(ex.movement)}</span>}
       {parts.map((b) => (
         <span key={b} className="tag-s">

@@ -46,6 +46,13 @@ insert into private.admin_emails (email) values ('someone@example.com');
 the pickleball app. Row-level security still keeps each account to its own data. Admins can be protected with
 emailed codes (below).
 
+## Plyo, sleds and landmine
+
+`exercises.plyo` tags plyometric and med-ball power drills; "Plyo" sits next to Push/Pull/Neither in the exercise
+filters and next to "Single leg / arm" in the editor. Sled and Landmine are equipment types. The library has 15 plyo
+drills, sled push/pull (weight + distance) and 10 landmine exercises, all with coaching cues; they're also in "Add
+common exercises".
+
 ## What athletes log
 
 Each exercise says what's logged per set (Admin → Exercises → Edit → "Athletes log"): weight × reps, reps only
@@ -99,7 +106,7 @@ Emergency off switch (SQL editor): `update private.settings set value = 'false' 
 
 ## Version
 
-Currently 0.9.0 (pre-launch). The number lives in `package.json` and shows at the bottom of the Account screen with
+Currently 0.10.0 (pre-launch). The number lives in `package.json` and shows at the bottom of the Account screen with
 the build date and commit, next to a "Check for updates" button. Each release bumps it and adds a line to
 `CHANGELOG.md`: a new feature bumps the middle number, a fix the last.
 

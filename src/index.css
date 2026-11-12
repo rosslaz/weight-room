@@ -1894,3 +1894,14 @@ select {
 .app-version .btn-link {
   font-size: 14.5px;
 }
+
+/* ---------- plyo ---------- */
+
+.tag-plyo {
+  background: var(--done);
+  color: var(--green-deep);
+}
+
+.chip-gap {
+  width: 6px;
+}

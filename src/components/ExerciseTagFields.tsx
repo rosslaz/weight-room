@@ -112,6 +112,9 @@ export default function ExerciseTagFields({
         <Chip on={t.unilateral} onClick={() => set({ unilateral: !t.unilateral })}>
           Single leg / arm
         </Chip>
+        <Chip on={t.plyo} onClick={() => set({ plyo: !t.plyo })}>
+          Plyo
+        </Chip>
       </div>
 
       <div className="grid-2">

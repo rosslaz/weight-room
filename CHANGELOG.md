@@ -3,6 +3,12 @@
 Versions before 1.0 are the build-up to launch. A new feature bumps the middle number (0.10.0); a fix bumps the
 last (0.9.1). The version shows at the bottom of the Account screen.
 
+## 0.10.0 — 2026-11-12
+- Plyo tag, with a Plyo filter when building workouts, and 15 plyo and med-ball power drills (Box jump and the
+  rotational med-ball throw are tagged too).
+- Sled push and sled pull (logged as weight + distance), and 10 landmine exercises, with coaching cues.
+- New equipment types: Sled and Landmine.
+
 ## 0.9.0 — 2026-11-12
 - Exercises say what athletes log: weight × reps, reps only, time, or distance (yd/m), optionally with weight.
 - PRs: heaviest, best estimated max, most reps, longest, farthest; marked on the set, celebrated, and listed with
