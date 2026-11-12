@@ -1,7 +1,7 @@
 # Weight Room
 
-A phone-first workout logbook. An admin schedules workouts by date; everyone else opens the app, sees the day's
-exercises, and logs weight and reps for each set. Last session's numbers for the same exercise show faintly in each
+A phone-first workout logbook. Coaches schedule workouts by date for one or more sports; players pick their sports
+when they sign up, open the app, see the day's exercises for their sports, and logs weight and reps for each set. Last session's numbers for the same exercise show faintly in each
 box as the suggestion. Tap the check to accept them, or type over them.
 
 - **Hosting:** Vercel (static Vite build, deploys on every push to `main`)
@@ -10,20 +10,33 @@ box as the suggestion. Tap the check to accept them, or type over them.
 - **Offline:** the app shell, the coming week's workouts, and your history are kept on the phone. Sets logged with no
   signal are queued and upload when the phone reconnects.
 
+## Sports
+
+Sports live in the `sports` table (Soccer, Football, Powerlifting to start). New people must pick at least one when
+they first sign in and can change them in Account. A workout is for one or more sports, or for **Everyone** when it
+has none. Each person sees Everyone workouts plus the ones for their sports (sport admins also see the sports they
+run). Super users add, rename and archive sports under Admin → People → Sports.
+
 ## Who can do what
 
 Enforced by row-level security in the database, not just the UI:
 
-| | Player | Admin |
-|---|---|---|
-| See workouts and exercises | ✓ | ✓ |
-| Log and see **their own** sets | ✓ | ✓ |
-| See other people's sets | | |
-| Create/edit workouts and exercises | | ✓ |
-| See the people list, grant admin | | ✓ |
+| | Player | Sport admin | Super user |
+|---|---|---|---|
+| See their sports' workouts, log and see **their own** sets | ✓ | ✓ | ✓ |
+| See other people's sets | | | |
+| Add and edit exercises in the shared library | | ✓ | ✓ |
+| Create/edit workouts | | for their sports only | any, including Everyone |
+| See people | | in their sports | everyone |
+| Assign sport admins and super users, manage sports | | | ✓ |
 
-Admins are listed by email in `private.admin_emails` (currently ross.lazar@gmail.com). To add one, either use
-Admin → People → Make admin, or in the Supabase SQL editor:
+A sport admin can edit a workout only when every sport on it is one they run, so a Soccer + Football workout needs
+an admin of both (or a super user). Workouts are created through the `create_workout` RPC and their sports changed
+through `set_workout_sports`, which check this. Sport admins are rows in `sport_admins`, set under Admin → People →
+Manage. `profiles.is_admin` means super user.
+
+Super users are listed by email in `private.admin_emails` (currently ross.lazar@gmail.com). To add one, either use
+Admin → People → Manage → Make super user, or in the Supabase SQL editor:
 
 ```sql
 insert into private.admin_emails (email) values ('someone@example.com');

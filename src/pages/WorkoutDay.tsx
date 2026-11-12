@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useUser } from '../lib/auth'
+import { viewSportIds } from '../lib/sports'
 import {
   formatWeight,
   loadDay,
@@ -43,6 +44,7 @@ export default function WorkoutDay() {
   const navigate = useNavigate()
   const { userId, profile } = useUser()
   const unit = profile?.unit ?? 'lb'
+  const sportKey = viewSportIds(profile).join(',')
 
   const [day, setDay] = useState<DayData | null>(null)
   const [fromCache, setFromCache] = useState(false)
@@ -56,7 +58,7 @@ export default function WorkoutDay() {
     async (quiet = false) => {
       if (!quiet) setLoading(true)
       await flush(userId)
-      const res = await loadDay(userId, date)
+      const res = await loadDay(userId, date, sportKey ? sportKey.split(',') : [])
       if (res.data) {
         const logs = logsWithQueue(userId, res.data)
         setDay(res.data)
@@ -70,7 +72,7 @@ export default function WorkoutDay() {
       }
       setLoading(false)
     },
-    [userId, date],
+    [userId, date, sportKey],
   )
 
   useEffect(() => {
@@ -79,11 +81,13 @@ export default function WorkoutDay() {
 
   useEffect(() => {
     let alive = true
-    void loadWeekDates(userId, date).then(({ dates }) => alive && setWeekWorkouts(new Set(dates)))
+    void loadWeekDates(userId, date, sportKey ? sportKey.split(',') : []).then(
+      ({ dates }) => alive && setWeekWorkouts(new Set(dates)),
+    )
     return () => {
       alive = false
     }
-  }, [userId, date])
+  }, [userId, date, sportKey])
 
   // Coming back to the app: pick up any changes the coach made.
   useEffect(() => {

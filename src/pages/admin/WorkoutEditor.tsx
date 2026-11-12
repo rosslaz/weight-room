@@ -1,7 +1,10 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { normalizeWorkouts, type Exercise, type Workout, type WorkoutItem } from '../../lib/data'
+import { WORKOUT_SELECT, normalizeWorkouts, type Exercise, type RawWorkout, type Workout, type WorkoutItem } from '../../lib/data'
+import { useUser } from '../../lib/auth'
+import { activeSports, canManageWorkout, sportNames, useSports } from '../../lib/sports'
+import SportPicker from '../../components/SportPicker'
 import { addDays, formatShort, todayISO } from '../../lib/dates'
 import { EMPTY_FILTER, EMPTY_TAGS, balance, matchesFilter, type ExerciseTags } from '../../lib/exerciseTags'
 import { IconChevronLeft, IconDown, IconLink, IconUp, IconX } from '../../components/Icons'
@@ -23,6 +26,8 @@ import TagList from '../../components/TagList'
 export default function WorkoutEditor() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
+  const { profile } = useUser()
+  const allSports = useSports()
   const [workout, setWorkout] = useState<Workout | null>(null)
   const [library, setLibrary] = useState<Exercise[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -30,12 +35,12 @@ export default function WorkoutEditor() {
 
   const load = useCallback(async () => {
     const [w, ex] = await Promise.all([
-      supabase.from('workouts').select('*, workout_exercises(*, exercises(*))').eq('id', id).maybeSingle(),
+      supabase.from('workouts').select(WORKOUT_SELECT).eq('id', id).maybeSingle(),
       supabase.from('exercises').select('*').eq('archived', false).order('name'),
     ])
     if (w.error) return setError(w.error.message)
     if (!w.data) return setNotFound(true)
-    setWorkout(normalizeWorkouts([w.data as Parameters<typeof normalizeWorkouts>[0][number]])[0])
+    setWorkout(normalizeWorkouts([w.data as unknown as RawWorkout])[0])
     setLibrary(ex.data ?? [])
   }, [id])
 
@@ -53,6 +58,21 @@ export default function WorkoutEditor() {
       </div>
     )
   if (!workout) return error ? <p className="error">{error}</p> : <div className="loading-lines" aria-busy="true" />
+  if (!canManageWorkout(workout.sport_ids, profile)) {
+    const names = sportNames(allSports, workout.sport_ids)
+    return (
+      <div className="empty">
+        <p className="empty-title">You can’t edit this workout.</p>
+        <p className="muted">
+          It’s for {names.length ? names.join(' and ') : 'everyone'}. Only a super user
+          {names.length ? ` or an admin for ${names.join(' and ')}` : ''} can change it.
+        </p>
+        <Link to="/admin" className="btn">
+          Back to schedule
+        </Link>
+      </div>
+    )
+  }
 
   return (
     <div className="editor" key={workout.id}>
@@ -72,20 +92,39 @@ export default function WorkoutEditor() {
 }
 
 function Details({ workout, onSaved, onError }: { workout: Workout; onSaved: () => void; onError: (e: string) => void }) {
+  const { profile } = useUser()
+  const allSports = useSports()
+  const isSuper = !!profile?.is_admin
+  // Pickable: sports you run, plus any already on the workout (so they show as selected).
+  const pickable = activeSports(allSports).filter(
+    (s) => isSuper || (profile?.admin_sport_ids ?? []).includes(s.id) || workout.sport_ids.includes(s.id),
+  )
   const [date, setDate] = useState(workout.scheduled_date)
   const [title, setTitle] = useState(workout.title)
   const [notes, setNotes] = useState(workout.notes ?? '')
+  const [sportIds, setSportIds] = useState<string[]>(workout.sport_ids)
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
-  const dirty = date !== workout.scheduled_date || title !== workout.title || notes !== (workout.notes ?? '')
+  const sameSports =
+    sportIds.length === workout.sport_ids.length && sportIds.every((x) => workout.sport_ids.includes(x))
+  const dirty =
+    date !== workout.scheduled_date || title !== workout.title || notes !== (workout.notes ?? '') || !sameSports
 
   async function save(e: FormEvent) {
     e.preventDefault()
+    if (!isSuper && sportIds.length === 0) return onError('Pick at least one sport for this workout.')
     setBusy(true)
     const { error } = await supabase
       .from('workouts')
       .update({ scheduled_date: date, title: title.trim() || 'Workout', notes: notes.trim() || null })
       .eq('id', workout.id)
+    if (!error && !sameSports) {
+      const res = await supabase.rpc('set_workout_sports', { p_workout_id: workout.id, p_sport_ids: sportIds })
+      if (res.error) {
+        setBusy(false)
+        return onError(res.error.message)
+      }
+    }
     setBusy(false)
     if (error) return onError(error.message)
     setSaved(true)
@@ -104,6 +143,20 @@ function Details({ workout, onSaved, onError }: { workout: Workout; onSaved: () 
           <input value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
       </div>
+      {pickable.length > 0 && (
+        <div className="field">
+          <span className="field-label">For</span>
+          <SportPicker
+            sports={pickable}
+            value={sportIds}
+            onChange={(ids) => {
+              setSportIds(ids)
+              setSaved(false)
+            }}
+            allowEveryone={isSuper}
+          />
+        </div>
+      )}
       <label className="field">
         <span className="field-label">Notes for everyone</span>
         <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Warm up 10 min first" />
@@ -558,19 +611,20 @@ function CopyAndDelete({
   async function copy(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
-    const { data, error } = await supabase
-      .from('workouts')
-      .insert({ scheduled_date: copyDate, title: workout.title, notes: workout.notes })
-      .select('id')
-      .single()
-    if (error) {
+    const { data: newId, error } = await supabase.rpc('create_workout', {
+      p_date: copyDate,
+      p_title: workout.title,
+      p_notes: workout.notes,
+      p_sport_ids: workout.sport_ids,
+    })
+    if (error || !newId) {
       setBusy(false)
-      return onError(error.message)
+      return onError(error?.message ?? 'Could not copy the workout.')
     }
     if (workout.items.length) {
       const res = await supabase.from('workout_exercises').insert(
         workout.items.map((i) => ({
-          workout_id: data.id,
+          workout_id: newId,
           exercise_id: i.exercise_id,
           position: i.position,
           target_sets: i.target_sets,
@@ -585,7 +639,7 @@ function CopyAndDelete({
       }
     }
     setBusy(false)
-    navigate(`/admin/workout/${data.id}`)
+    navigate(`/admin/workout/${newId}`)
   }
 
   async function remove() {

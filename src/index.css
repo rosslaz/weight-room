@@ -578,6 +578,19 @@ select {
   color: var(--done);
 }
 
+/* Chips on the green sign-in background */
+.signin .chip {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #fff;
+}
+
+.signin .chip-on {
+  background: var(--done);
+  border-color: var(--done);
+  color: var(--green-deep);
+}
+
 .code-input {
   font-family: var(--display) !important;
   font-size: 32px !important;
@@ -1462,4 +1475,64 @@ select {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* ---------- sports and roles ---------- */
+
+.tag-sport {
+  background: var(--green-soft);
+  color: var(--green-deep);
+}
+
+.tag-role {
+  background: var(--done-soft);
+  color: var(--done-ink);
+}
+
+.tag-archived {
+  color: var(--ink-2);
+  background: #e8ecef;
+}
+
+.schedule-filter {
+  margin: 18px 0 2px;
+}
+
+.manage-person {
+  padding: 12px 14px 16px;
+  margin-bottom: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.super-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.inline-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.inline-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 17px;
+}
+
+.inline-form input::placeholder {
+  color: var(--ghost);
 }

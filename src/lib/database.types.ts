@@ -45,6 +45,75 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_sports: {
+        Row: { profile_id: string; sport_id: string }
+        Insert: { profile_id: string; sport_id: string }
+        Update: { profile_id?: string; sport_id?: string }
+        Relationships: [
+          {
+            foreignKeyName: 'profile_sports_profile_id_fkey'
+            columns: ['profile_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'profile_sports_sport_id_fkey'
+            columns: ['sport_id']
+            isOneToOne: false
+            referencedRelation: 'sports'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      sport_admins: {
+        Row: { profile_id: string; sport_id: string }
+        Insert: { profile_id: string; sport_id: string }
+        Update: { profile_id?: string; sport_id?: string }
+        Relationships: [
+          {
+            foreignKeyName: 'sport_admins_profile_id_fkey'
+            columns: ['profile_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'sport_admins_sport_id_fkey'
+            columns: ['sport_id']
+            isOneToOne: false
+            referencedRelation: 'sports'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      sports: {
+        Row: { archived: boolean; created_at: string; id: string; name: string }
+        Insert: { archived?: boolean; created_at?: string; id?: string; name: string }
+        Update: { archived?: boolean; created_at?: string; id?: string; name?: string }
+        Relationships: []
+      }
+      workout_sports: {
+        Row: { workout_id: string; sport_id: string }
+        Insert: { workout_id: string; sport_id: string }
+        Update: { workout_id?: string; sport_id?: string }
+        Relationships: [
+          {
+            foreignKeyName: 'workout_sports_workout_id_fkey'
+            columns: ['workout_id']
+            isOneToOne: false
+            referencedRelation: 'workouts'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'workout_sports_sport_id_fkey'
+            columns: ['sport_id']
+            isOneToOne: false
+            referencedRelation: 'sports'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -180,6 +249,14 @@ export type Database = {
     }
     Views: { [_ in never]: never }
     Functions: {
+      create_workout: {
+        Args: { p_date: string; p_notes: string | null; p_sport_ids: string[]; p_title: string }
+        Returns: string
+      }
+      set_workout_sports: {
+        Args: { p_sport_ids: string[]; p_workout_id: string }
+        Returns: undefined
+      }
       previous_sets: {
         Args: { p_before: string; p_exercise_ids: string[] }
         Returns: {

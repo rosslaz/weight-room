@@ -2,11 +2,14 @@ import type { Row } from './database.types'
 import { supabase, isNetworkError } from './supabase'
 import { addDays, startOfWeek } from './dates'
 import { readJSON, writeJSON, getQueue, type QueueItem } from './offline'
+import { isVisibleTo } from './sports'
 
 export type Exercise = Row<'exercises'>
-export type Profile = Row<'profiles'>
+/** A person, with the sports they play and (for sport admins) the sports they run. */
+export type Profile = Row<'profiles'> & { sport_ids?: string[]; admin_sport_ids?: string[] }
 export type WorkoutItem = Row<'workout_exercises'> & { exercise: Exercise }
-export type Workout = Row<'workouts'> & { items: WorkoutItem[] }
+/** sport_ids empty = a workout for everyone. */
+export type Workout = Row<'workouts'> & { items: WorkoutItem[]; sport_ids: string[] }
 
 export type SetLog = {
   workout_exercise_id: string
@@ -39,13 +42,17 @@ export type LoadResult<T> = { data: T; fromCache: boolean } | { data: null; from
 const dayKey = (uid: string, date: string) => `wr:${uid}:day:${date}`
 const weekKey = (uid: string, monday: string) => `wr:${uid}:week:${monday}`
 
-type RawWorkout = Row<'workouts'> & {
+export type RawWorkout = Row<'workouts'> & {
   workout_exercises: (Row<'workout_exercises'> & { exercises: Exercise | null })[]
+  workout_sports?: { sport_id: string }[]
 }
 
+export const WORKOUT_SELECT = '*, workout_sports(sport_id), workout_exercises(*, exercises(*))'
+
 export function normalizeWorkouts(rows: RawWorkout[]): Workout[] {
-  return rows.map(({ workout_exercises, ...w }) => ({
+  return rows.map(({ workout_exercises, workout_sports, ...w }) => ({
     ...w,
+    sport_ids: (workout_sports ?? []).map((x) => x.sport_id),
     items: (workout_exercises ?? [])
       .filter((we) => we.exercises)
       .sort((a, b) => a.position - b.position)
@@ -53,14 +60,24 @@ export function normalizeWorkouts(rows: RawWorkout[]): Workout[] {
   }))
 }
 
-async function fetchDayFromServer(uid: string, date: string): Promise<DayData> {
+type DatedRow = { scheduled_date: string; workout_sports: { sport_id: string }[] | null }
+
+/** Dates with at least one workout this person should see. */
+function visibleDates(rows: DatedRow[], sportIds: string[]): string[] {
+  const dates = rows
+    .filter((r) => isVisibleTo((r.workout_sports ?? []).map((x) => x.sport_id), sportIds))
+    .map((r) => r.scheduled_date)
+  return [...new Set(dates)].sort()
+}
+
+async function fetchDayFromServer(uid: string, date: string, sportIds: string[]): Promise<DayData> {
   const { data: rows, error } = await supabase
     .from('workouts')
-    .select('*, workout_exercises(*, exercises(*))')
+    .select(WORKOUT_SELECT)
     .eq('scheduled_date', date)
     .order('created_at')
   if (error) throw error
-  const workouts = normalizeWorkouts(rows as RawWorkout[])
+  const workouts = normalizeWorkouts(rows as unknown as RawWorkout[]).filter((w) => isVisibleTo(w.sport_ids, sportIds))
   const items = workouts.flatMap((w) => w.items)
   const weIds = items.map((i) => i.id)
   const exIds = [...new Set(items.map((i) => i.exercise_id))]
@@ -85,21 +102,21 @@ async function fetchDayFromServer(uid: string, date: string): Promise<DayData> {
   } else {
     const { data: next, error: nextErr } = await supabase
       .from('workouts')
-      .select('scheduled_date')
+      .select('scheduled_date, workout_sports(sport_id)')
       .gt('scheduled_date', date)
       .order('scheduled_date')
-      .limit(1)
+      .limit(60)
     if (nextErr) throw nextErr
-    nextDate = next?.[0]?.scheduled_date ?? null
+    nextDate = visibleDates((next ?? []) as DatedRow[], sportIds)[0] ?? null
   }
 
   return { date, workouts, logs, previous, nextDate, fetchedAt: Date.now() }
 }
 
 /** Loads a day's workouts, this user's logs, and last-time suggestions. Falls back to the on-device copy offline. */
-export async function loadDay(uid: string, date: string): Promise<LoadResult<DayData>> {
+export async function loadDay(uid: string, date: string, sportIds: string[]): Promise<LoadResult<DayData>> {
   try {
-    const data = await fetchDayFromServer(uid, date)
+    const data = await fetchDayFromServer(uid, date, sportIds)
     writeJSON(dayKey(uid, date), data)
     return { data, fromCache: false }
   } catch (e) {
@@ -117,16 +134,20 @@ export async function loadDay(uid: string, date: string): Promise<LoadResult<Day
 }
 
 /** Dates in the week (Mon–Sun) that have a workout scheduled. */
-export async function loadWeekDates(uid: string, anyDate: string): Promise<{ dates: string[]; fromCache: boolean }> {
+export async function loadWeekDates(
+  uid: string,
+  anyDate: string,
+  sportIds: string[],
+): Promise<{ dates: string[]; fromCache: boolean }> {
   const monday = startOfWeek(anyDate)
   try {
     const { data, error } = await supabase
       .from('workouts')
-      .select('scheduled_date')
+      .select('scheduled_date, workout_sports(sport_id)')
       .gte('scheduled_date', monday)
       .lte('scheduled_date', addDays(monday, 6))
     if (error) throw error
-    const dates = [...new Set((data ?? []).map((r) => r.scheduled_date))]
+    const dates = visibleDates((data ?? []) as DatedRow[], sportIds)
     writeJSON(weekKey(uid, monday), dates)
     return { dates, fromCache: false }
   } catch {
@@ -135,20 +156,19 @@ export async function loadWeekDates(uid: string, anyDate: string): Promise<{ dat
 }
 
 /** Saves the next week of workouts on the phone so the app works with no signal at the gym. */
-export async function prefetchUpcoming(uid: string, fromDate: string): Promise<void> {
+export async function prefetchUpcoming(uid: string, fromDate: string, sportIds: string[]): Promise<void> {
   if (!navigator.onLine) return
   const { data, error } = await supabase
     .from('workouts')
-    .select('scheduled_date')
+    .select('scheduled_date, workout_sports(sport_id)')
     .gte('scheduled_date', fromDate)
     .lte('scheduled_date', addDays(fromDate, 7))
   if (error || !data) return
-  const dates = [...new Set(data.map((r) => r.scheduled_date))]
-  for (const d of dates) {
-    await loadDay(uid, d)
+  for (const d of visibleDates(data as DatedRow[], sportIds)) {
+    await loadDay(uid, d, sportIds)
   }
-  await loadWeekDates(uid, fromDate)
-  await loadWeekDates(uid, addDays(fromDate, 7))
+  await loadWeekDates(uid, fromDate, sportIds)
+  await loadWeekDates(uid, addDays(fromDate, 7), sportIds)
 }
 
 /** Writes uploaded sets into the on-device copy so an offline reload still shows them. */

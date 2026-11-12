@@ -11,7 +11,8 @@ type AuthState =
 type AuthContextValue = {
   state: AuthState
   refreshProfile: () => Promise<void>
-  setProfile: (p: Profile) => void
+  /** Merge changes into the signed-in profile (and the copy saved on the phone). */
+  setProfile: (p: Partial<Profile>) => void
   signOut: () => Promise<void>
 }
 
@@ -32,10 +33,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadProfile = useCallback(async (uid: string, email: string) => {
     const cached = readJSON<Profile | null>(profileKey(uid), null)
     setState({ status: 'signedIn', userId: uid, email, profile: cached })
-    const { data, error } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle()
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*, profile_sports(sport_id), sport_admins(sport_id)')
+      .eq('id', uid)
+      .maybeSingle()
     if (!error && data) {
-      writeJSON(profileKey(uid), data)
-      setState({ status: 'signedIn', userId: uid, email, profile: data })
+      const { profile_sports, sport_admins, ...rest } = data as typeof data & {
+        profile_sports: { sport_id: string }[] | null
+        sport_admins: { sport_id: string }[] | null
+      }
+      const profile: Profile = {
+        ...rest,
+        sport_ids: (profile_sports ?? []).map((x) => x.sport_id),
+        admin_sport_ids: (sport_admins ?? []).map((x) => x.sport_id),
+      }
+      writeJSON(profileKey(uid), profile)
+      setState({ status: 'signedIn', userId: uid, email, profile })
     } else if (!cached) {
       // First launch on this phone with a bad connection: keep trying instead of sitting on a blank screen.
       window.setTimeout(() => void loadProfileRef.current?.(uid, email), 4000)
@@ -81,9 +95,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await loadProfile(state.userId, state.email)
   }, [state, loadProfile])
 
-  const setProfile = useCallback((p: Profile) => {
-    writeJSON(profileKey(p.id), p)
-    setState((prev) => (prev.status === 'signedIn' ? { ...prev, profile: p } : prev))
+  const setProfile = useCallback((p: Partial<Profile>) => {
+    setState((prev) => {
+      if (prev.status !== 'signedIn' || !prev.profile) return prev
+      const profile = { ...prev.profile, ...p }
+      writeJSON(profileKey(prev.userId), profile)
+      return { ...prev, profile }
+    })
   }, [])
 
   const signOut = useCallback(async () => {

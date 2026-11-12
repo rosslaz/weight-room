@@ -6,7 +6,8 @@ import { applyToCachedDays, prefetchUpcoming } from './lib/data'
 import { todayISO } from './lib/dates'
 import { APP_NAME } from './lib/supabase'
 import SignIn from './pages/SignIn'
-import NameSetup from './pages/NameSetup'
+import ProfileSetup from './pages/ProfileSetup'
+import { activeSports, useSports, viewSportIds } from './lib/sports'
 import WorkoutDay from './pages/WorkoutDay'
 import History from './pages/History'
 import ExerciseHistory from './pages/ExerciseHistory'
@@ -23,29 +24,37 @@ setOnFlushed(applyToCachedDays)
 
 export default function App() {
   const { state } = useAuth()
+  const sports = useSports()
 
   if (state.status === 'loading') {
     return <div className="splash" aria-busy="true" aria-label="Loading" />
   }
   if (state.status === 'signedOut') return <SignIn />
-  if (!state.profile?.display_name && navigator.onLine) {
-    // Profile still loading from the server: wait rather than flash the name form.
-    if (!state.profile)
+  const p = state.profile
+  const canAdmin = !!p?.is_admin || (p?.admin_sport_ids?.length ?? 0) > 0
+  // Players must pick a sport; coaches already have theirs. sport_ids is undefined only for a
+  // profile saved by an older version, so wait for the fresh copy.
+  const needsSports =
+    !!p && !canAdmin && p.sport_ids !== undefined && p.sport_ids.length === 0 && activeSports(sports).length > 0
+  if ((!p?.display_name || needsSports) && navigator.onLine) {
+    // Profile still loading from the server: wait rather than flash the setup form.
+    if (!p)
       return (
         <div className="splash splash-wait" aria-busy="true">
           <p className="muted">Connecting…</p>
         </div>
       )
-    return <NameSetup />
+    return <ProfileSetup />
   }
-  return <SignedInApp uid={state.userId} isAdmin={!!state.profile?.is_admin} />
+  return <SignedInApp uid={state.userId} isAdmin={canAdmin} sportKey={viewSportIds(p).join(',')} />
 }
 
-function SignedInApp({ uid, isAdmin }: { uid: string; isAdmin: boolean }) {
+function SignedInApp({ uid, isAdmin, sportKey }: { uid: string; isAdmin: boolean; sportKey: string }) {
   const location = useLocation()
   useEffect(() => {
     // Upload anything logged offline, then save the coming week on the phone.
-    void flush(uid).then(() => prefetchUpcoming(uid, todayISO()))
+    const sportIds = sportKey ? sportKey.split(',') : []
+    void flush(uid).then(() => prefetchUpcoming(uid, todayISO(), sportIds))
     const onOnline = () => void flush(uid)
     const onVisible = () => {
       if (document.visibilityState === 'visible') void flush(uid)
@@ -58,7 +67,7 @@ function SignedInApp({ uid, isAdmin }: { uid: string; isAdmin: boolean }) {
       document.removeEventListener('visibilitychange', onVisible)
       window.clearInterval(timer)
     }
-  }, [uid])
+  }, [uid, sportKey])
 
   return (
     <div className="shell">
