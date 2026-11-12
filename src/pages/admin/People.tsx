@@ -90,6 +90,18 @@ export default function People() {
     }
   }
 
+  async function deletePerson(person: Person): Promise<boolean> {
+    setError(null)
+    const { error } = await supabase.rpc('delete_user', { p_user_id: person.id })
+    if (error) {
+      setError(error.message)
+      return false
+    }
+    setRows((rs) => rs?.filter((r) => r.id !== person.id) ?? rs)
+    setOpen(null)
+    return true
+  }
+
   const shown = (rows ?? []).filter((p) =>
     show === 'all'
       ? true
@@ -107,7 +119,7 @@ export default function People() {
     <>
       <p className="muted">
         {isSuper
-          ? 'Everyone who has signed in. Tap Manage to set what someone plays, make them an admin for a sport, or make them a super user. To add someone, send them the app link; they sign in with their email.'
+          ? 'Everyone who has signed in. Tap Manage to set what someone plays, make them an admin for a sport or a super user, or delete their account. To add someone, send them the app link; they sign in with their email.'
           : `People who play ${sportNames(allSports, mySports.map((s) => s.id)).join(' or ') || 'your sports'}. Ask a super user to change roles.`}
       </p>
       {error && (
@@ -166,6 +178,7 @@ export default function People() {
                       onPlays={(ids) => void toggle(p, 'profile_sports', ids)}
                       onAdminOf={(ids) => void toggle(p, 'sport_admins', ids)}
                       onSuper={(on) => void setSuper(p, on)}
+                      onDelete={() => deletePerson(p)}
                     />
                   )}
                 </li>
@@ -208,6 +221,7 @@ function ManagePerson({
   onPlays,
   onAdminOf,
   onSuper,
+  onDelete,
 }: {
   person: Person
   isSelf: boolean
@@ -216,6 +230,7 @@ function ManagePerson({
   onPlays: (ids: string[]) => void
   onAdminOf: (ids: string[]) => void
   onSuper: (on: boolean) => void
+  onDelete: () => Promise<boolean>
 }) {
   // Archived sports stay listed if this person still has them, so they can be removed.
   const pickable = (ids: string[]) => (sports ?? []).filter((s) => !s.archived || ids.includes(s.id))
@@ -257,6 +272,76 @@ function ManagePerson({
           </div>
         )}
       </div>
+      {!isSelf && <DeleteAccount person={person} onDelete={onDelete} />}
+    </div>
+  )
+}
+
+function DeleteAccount({ person, onDelete }: { person: Person; onDelete: () => Promise<boolean> }) {
+  const [confirming, setConfirming] = useState(false)
+  const [summary, setSummary] = useState<{ sets: number; last: string | null } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const name = person.display_name || person.email
+
+  async function start() {
+    setConfirming(true)
+    const { data } = await supabase.rpc('account_summary', { p_user_id: person.id })
+    const row = data?.[0]
+    setSummary({ sets: Number(row?.sets_logged ?? 0), last: row?.last_logged ?? null })
+  }
+
+  if (person.is_admin) {
+    return (
+      <div className="field delete-account">
+        <span className="field-label">Delete account</span>
+        <span className="hint">Remove their super user access first.</span>
+      </div>
+    )
+  }
+  return (
+    <div className="field delete-account">
+      <span className="field-label">Delete account</span>
+      {!confirming ? (
+        <div>
+          <button type="button" className="btn btn-small btn-danger-outline" onClick={() => void start()}>
+            Delete {name}’s account
+          </button>
+        </div>
+      ) : (
+        <div className="delete-confirm stack">
+          <p>
+            This permanently deletes {name}’s account
+            {summary === null
+              ? ' and everything they’ve logged.'
+              : summary.sets === 0
+                ? '. They haven’t logged any sets.'
+                : ` and all ${summary.sets} ${summary.sets === 1 ? 'set' : 'sets'} they’ve logged${
+                    summary.last ? ` (last on ${formatMonthDay(summary.last)})` : ''
+                  }.`}{' '}
+            It can’t be undone.
+          </p>
+          <p className="hint">
+            It doesn’t block them: anyone can sign in again with the same email and start a new, empty account.
+          </p>
+          <div className="row-tight">
+            <button
+              type="button"
+              className="btn btn-small btn-danger"
+              disabled={busy || summary === null}
+              onClick={async () => {
+                setBusy(true)
+                const ok = await onDelete()
+                if (!ok) setBusy(false)
+              }}
+            >
+              {busy ? 'Deleting…' : 'Delete permanently'}
+            </button>
+            <button type="button" className="btn-link" onClick={() => setConfirming(false)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

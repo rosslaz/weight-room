@@ -297,6 +297,14 @@ export type Database = {
     }
     Views: { [_ in never]: never }
     Functions: {
+      delete_user: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
+      account_summary: {
+        Args: { p_user_id: string }
+        Returns: { sets_logged: number; last_logged: string | null }[]
+      }
       post_announcement: {
         Args: { p_body: string; p_show_until: string | null; p_sport_ids: string[] }
         Returns: string

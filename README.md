@@ -46,6 +46,13 @@ insert into private.admin_emails (email) values ('someone@example.com');
 the pickleball app. Row-level security still keeps each account to its own data. Admins can be protected with
 emailed codes (below).
 
+## Deleting accounts
+
+Super users: Admin → People → Manage → Delete account. It shows how many sets the person has logged, then deletes
+their sign-in, profile, sports, admin roles and every logged set (`delete_user` RPC; everything cascades from
+`auth.users`). Super users must be demoted first, and you can't delete yourself. Deleting doesn't block anyone: the
+same email can sign in again and starts a new, empty account. Announcements they posted stay.
+
 ## Announcements
 
 Admin → Announce (or "Post an announcement" on the workout screen). A post goes to one or more sports or to

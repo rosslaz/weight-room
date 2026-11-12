@@ -1680,3 +1680,26 @@ select {
 .admin-codes p {
   margin: 0;
 }
+
+/* ---------- delete account ---------- */
+
+.delete-account {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.delete-confirm {
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--red-soft);
+  border-radius: 8px;
+}
+
+.delete-confirm p {
+  margin: 0;
+}
+
+.delete-confirm .row-tight {
+  align-items: center;
+  gap: 14px;
+}
