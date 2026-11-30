@@ -74,7 +74,7 @@ export function setOnFlushed(fn: (uid: string, items: QueueItem[]) => void) {
   onFlushed = fn
 }
 
-export function scheduleFlush(uid: string, delay = 1200) {
+function scheduleFlush(uid: string, delay = 1200) {
   window.clearTimeout(flushTimer)
   flushTimer = window.setTimeout(() => void flush(uid), delay)
 }
@@ -127,6 +127,8 @@ async function doFlush(uid: string): Promise<void> {
 
   const ups = items.filter((i) => i.op === 'upsert')
   const dels = items.filter((i) => i.op === 'delete')
+  // Lost signal partway: stop, but still drop what already went up so it isn't sent twice.
+  let offline = false
 
   if (ups.length) {
     const { error } = await supabase.from('set_logs').upsert(
@@ -144,24 +146,27 @@ async function doFlush(uid: string): Promise<void> {
       { onConflict: 'user_id,workout_exercise_id,set_number' },
     )
     if (!error) done.push(...ups)
-    else if (isNetworkError(error)) return
+    else if (isNetworkError(error)) offline = true
     else {
       // One bad row (e.g. the coach deleted that workout) shouldn't block the rest.
       for (const it of ups) {
         const res = await sendItem(uid, it)
         if (!res.error) done.push(it)
-        else if (isNetworkError(res.error)) return
-        else failed.push(it)
+        else if (isNetworkError(res.error)) {
+          offline = true
+          break
+        } else failed.push(it)
       }
     }
   }
 
-  for (const it of dels) {
+  for (const it of offline ? [] : dels) {
     const res = await sendItem(uid, it)
     if (!res.error) done.push(it)
     else if (isNetworkError(res.error)) break
     else failed.push(it)
   }
+  if (!done.length && !failed.length) return
 
   // Drop what was sent, unless it was edited again while uploading.
   const sent = new Set([...done, ...failed].map((i) => `${i.key}@${i.queuedAt}`))

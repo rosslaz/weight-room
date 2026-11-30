@@ -6,7 +6,7 @@ import type { WorkoutItem } from './data'
 
 export type Block = { key: string; letter: string; items: WorkoutItem[] }
 
-export function blockLetter(index: number): string {
+function blockLetter(index: number): string {
   let n = index
   let s = ''
   do {

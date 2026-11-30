@@ -778,6 +778,11 @@ select {
   color: var(--ink-2);
 }
 
+.ex-notes + .ex-log-note {
+  font-size: 14.5px;
+  font-style: italic;
+}
+
 .ex-last {
   margin-top: 4px;
   font-size: 14.5px;

@@ -1,5 +1,4 @@
 import type { Exercise } from './data'
-import { measureLabel, specOf } from './measures'
 
 // Exercise tags: what the admin filters by when building a workout.
 // Keys match the check constraints on public.exercises.
@@ -106,19 +105,6 @@ export function cleanTags(t: ExerciseTags): ExerciseTags {
 
 export function isUntagged(ex: Exercise): boolean {
   return !ex.movement && !(ex.body_parts?.length) && !ex.equipment
-}
-
-/** Short tag list for display, e.g. ["Push", "Legs", "Barbell", "Single side"]. */
-export function tagLabels(ex: Exercise): string[] {
-  const out: string[] = []
-  if (ex.movement) out.push(movementLabel(ex.movement))
-  for (const b of ex.body_parts ?? []) out.push(bodyPartLabel(b))
-  if (ex.equipment) out.push(equipmentLabel(ex.equipment))
-  if (ex.unilateral) out.push('Single side')
-  if (ex.plyo) out.push('Plyo')
-  const m = measureLabel(specOf(ex))
-  if (m) out.push(m)
-  return out
 }
 
 // ---------- filtering ----------

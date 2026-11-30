@@ -182,6 +182,23 @@ export async function prefetchUpcoming(uid: string, fromDate: string, sportIds: 
   await loadWeekDates(uid, addDays(fromDate, 7), sportIds)
 }
 
+/** Forgets saved workout days and weeks older than about three months, so they don't pile up on the phone. */
+export function pruneOldCaches(uid: string, today: string, keepDays = 90): void {
+  const cutoff = addDays(today, -keepDays)
+  const prefixes = [dayKey(uid, ''), weekKey(uid, '')]
+  try {
+    const old: string[] = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      const prefix = k ? prefixes.find((p) => k.startsWith(p)) : undefined
+      if (k && prefix && k.slice(prefix.length) < cutoff) old.push(k)
+    }
+    for (const k of old) localStorage.removeItem(k)
+  } catch {
+    /* storage unavailable: nothing to tidy */
+  }
+}
+
 /** Writes uploaded sets into the on-device copy so an offline reload still shows them. */
 export function applyToCachedDays(uid: string, items: QueueItem[]): void {
   const byDate = new Map<string, QueueItem[]>()
@@ -195,7 +212,7 @@ export function applyToCachedDays(uid: string, items: QueueItem[]): void {
 }
 
 /** Server logs with this phone's not-yet-uploaded changes laid on top. */
-export function mergeQueue(logs: SetLog[], queue: QueueItem[]): SetLog[] {
+function mergeQueue(logs: SetLog[], queue: QueueItem[]): SetLog[] {
   const map = new Map(logs.map((l) => [`${l.workout_exercise_id}:${l.set_number}`, l]))
   for (const q of queue) {
     const k = `${q.workout_exercise_id}:${q.set_number}`

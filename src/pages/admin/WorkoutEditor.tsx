@@ -553,7 +553,8 @@ function ItemRow({
             value={sets}
             onChange={(e) => setSets(e.target.value.replace(/\D/g, ''))}
             onBlur={() => {
-              const n = Math.min(20, Math.max(1, Number(sets) || 1))
+              // Left blank or 0: put back what was saved rather than quietly saving 1 set.
+              const n = Number(sets) ? Math.min(20, Number(sets)) : item.target_sets
               setSets(String(n))
               if (n !== item.target_sets) void save({ target_sets: n })
             }}

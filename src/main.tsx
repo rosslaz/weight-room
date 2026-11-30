@@ -12,7 +12,8 @@ import App from './App'
 import { AuthProvider } from './lib/auth'
 import './lib/install'
 
-// New versions install in the background and take over on the next launch.
+// New versions download in the background; once installed, the open app reloads onto them
+// (registerType 'autoUpdate'). Account > Check for updates asks for one right away.
 registerSW({ immediate: true })
 
 createRoot(document.getElementById('root')!).render(

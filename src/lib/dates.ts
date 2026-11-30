@@ -7,7 +7,7 @@ export function toISODate(d: Date): string {
   return `${y}-${m}-${day}`
 }
 
-export function parseISODate(s: string): Date {
+function parseISODate(s: string): Date {
   const [y, m, d] = s.split('-').map(Number)
   return new Date(y, m - 1, d)
 }

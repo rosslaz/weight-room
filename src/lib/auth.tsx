@@ -29,8 +29,19 @@ function storedUser(): { id: string; email: string } | null {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
+  // Who we're loading a profile for, so a slow load or a retry can't sign someone back in
+  // after they've signed out (or switched accounts).
+  const activeUid = useRef<string | null>(null)
+  const retryTimer = useRef<number | undefined>(undefined)
+
+  const forget = useCallback(() => {
+    activeUid.current = null
+    window.clearTimeout(retryTimer.current)
+  }, [])
 
   const loadProfile = useCallback(async (uid: string, email: string) => {
+    window.clearTimeout(retryTimer.current)
+    activeUid.current = uid
     const cached = readJSON<Profile | null>(profileKey(uid), null)
     setState({ status: 'signedIn', userId: uid, email, profile: cached })
     const { data, error } = await supabase
@@ -38,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .select('*, profile_sports(sport_id), sport_admins(sport_id)')
       .eq('id', uid)
       .maybeSingle()
+    if (activeUid.current !== uid) return
     if (!error && data) {
       const { profile_sports, sport_admins, ...rest } = data as typeof data & {
         profile_sports: { sport_id: string }[] | null
@@ -52,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setState({ status: 'signedIn', userId: uid, email, profile })
     } else if (!cached) {
       // First launch on this phone with a bad connection: keep trying instead of sitting on a blank screen.
-      window.setTimeout(() => void loadProfileRef.current?.(uid, email), 4000)
+      retryTimer.current = window.setTimeout(() => void loadProfileRef.current?.(uid, email), 4000)
     }
   }, [])
   const loadProfileRef = useRef(loadProfile)
@@ -69,7 +81,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const networkProblem = !navigator.onLine || error?.name === 'AuthRetryableFetchError'
         const u = networkProblem ? storedUser() : null
         if (u) void loadProfile(u.id, u.email)
-        else setState({ status: 'signedOut' })
+        else {
+          forget()
+          setState({ status: 'signedOut' })
+        }
       }
     })
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
@@ -81,14 +96,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         )
         void loadProfile(session.user.id, session.user.email ?? '')
       } else if (event === 'SIGNED_OUT') {
+        forget()
         setState({ status: 'signedOut' })
       }
     })
     return () => {
       cancelled = true
+      forget()
       sub.subscription.unsubscribe()
     }
-  }, [loadProfile])
+  }, [loadProfile, forget])
 
   const refreshProfile = useCallback(async () => {
     if (state.status !== 'signedIn') return
@@ -105,9 +122,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signOut = useCallback(async () => {
+    forget()
     await supabase.auth.signOut({ scope: 'local' })
     setState({ status: 'signedOut' })
-  }, [])
+  }, [forget])
 
   return (
     <AuthContext.Provider value={{ state, refreshProfile, setProfile, signOut }}>{children}</AuthContext.Provider>

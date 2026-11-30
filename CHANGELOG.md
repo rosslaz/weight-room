@@ -3,6 +3,18 @@
 Versions before 1.0 were the build-up to launch. From 1.0 on, a new feature bumps the middle number (1.1.0) and a fix
 bumps the last (1.0.1). The version shows at the bottom of the Account screen.
 
+## 1.0.2 — 2026-11-30
+- The workout screen shows the exercise's own logging note (log the plates only, log 0 for bodyweight) under the
+  coach's note for that day. Before, the day's note replaced it.
+- The admin Announcements page lists every post that's still showing, however old, so an "Until removed" post can
+  always be removed. Ended posts from the last 60 days are listed as before.
+- Signing out while the app is still loading your profile on a weak signal no longer leaves it retrying in the
+  background or signs you back in.
+- If signal drops partway through uploading sets, the ones that already went up aren't sent again.
+- In the workout editor, clearing the Sets box puts the saved number back instead of saving 1 set.
+- Saved copies of workouts older than about three months are cleared off the phone.
+- Migration files renamed to match the versions recorded in the database. Dead code removed.
+
 ## 1.0.1 — 2026-11-30
 - "Check for updates" follows the download to the end instead of only saying it started: it shows Downloading,
   Still downloading (after 45 seconds), then reloads into the new version, or says the download didn't finish.

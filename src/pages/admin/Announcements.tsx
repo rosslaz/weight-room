@@ -40,10 +40,13 @@ export default function Announcements() {
   }, [allSports, pickable, isSuper, forSports])
 
   const load = useCallback(async () => {
+    // Everything still showing (however old, so "Until removed" posts can always be removed),
+    // plus the last 60 days of ended ones.
+    const now = todayISO()
     const { data, error } = await supabase
       .from('announcements')
       .select(ANNOUNCEMENT_SELECT)
-      .gte('created_at', new Date(Date.now() - 60 * 86400000).toISOString())
+      .or(`show_until.is.null,show_until.gte.${now},created_at.gte.${addDays(now, -60)}`)
       .order('created_at', { ascending: false })
       .limit(60)
     if (error) return setError(error.message)

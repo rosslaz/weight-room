@@ -24,20 +24,12 @@ import { findPRs, prText, type Best } from '../lib/prs'
 type Entry = { w: string; r: string }
 const ek = (weId: string, n: number) => `${weId}:${n}`
 
-export function parseWeight(s: string): number | null | 'invalid' {
+function parseWeight(s: string): number | null | 'invalid' {
   const t = s.trim().replace(',', '.')
   if (!t) return null
   const n = Number(t)
   if (!Number.isFinite(n) || n < 0 || n > 99999) return 'invalid'
   return Math.round(n * 100) / 100
-}
-
-export function parseReps(s: string): number | null | 'invalid' {
-  const t = s.trim()
-  if (!t) return null
-  if (!/^\d+$/.test(t)) return 'invalid'
-  const n = Number(t)
-  return n > 1000 ? 'invalid' : n
 }
 
 export default function WorkoutDay() {
@@ -379,7 +371,11 @@ function ExerciseBlock({
           {target}
         </span>
       </div>
-      {(item.notes || item.exercise.notes) && <p className="ex-notes">{item.notes || item.exercise.notes}</p>}
+      {item.notes && <p className="ex-notes">{item.notes}</p>}
+      {/* The exercise's own note says what to log (plates only, 0 for bodyweight), so it shows under the coach's note, not instead of it. */}
+      {item.exercise.notes && item.exercise.notes !== item.notes && (
+        <p className="ex-notes ex-log-note">{item.exercise.notes}</p>
+      )}
       {hasHowTo && (
         <button className="btn-link how-to-toggle" aria-expanded={howTo} onClick={() => setHowTo(!howTo)}>
           {howTo ? 'Hide how-to' : 'How to do it'}

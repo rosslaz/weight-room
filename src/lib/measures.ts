@@ -68,7 +68,7 @@ export function parseAmount(spec: Spec, s: string): number | null | 'invalid' {
   return n > 1000 ? 'invalid' : n
 }
 
-export function formatSeconds(n: number): string {
+function formatSeconds(n: number): string {
   if (n < 60) return String(n)
   return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`
 }

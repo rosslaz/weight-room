@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './lib/auth'
 import { flush, setOnFlushed } from './lib/offline'
-import { applyToCachedDays, prefetchUpcoming } from './lib/data'
+import { applyToCachedDays, prefetchUpcoming, pruneOldCaches } from './lib/data'
 import { todayISO } from './lib/dates'
 import { APP_NAME } from './lib/supabase'
 import SignIn from './pages/SignIn'
@@ -55,6 +55,7 @@ function SignedInApp({ uid, isAdmin, sportKey }: { uid: string; isAdmin: boolean
   useEffect(() => {
     // Upload anything logged offline, then save the coming week on the phone.
     const sportIds = sportKey ? sportKey.split(',') : []
+    pruneOldCaches(uid, todayISO())
     void flush(uid).then(() => prefetchUpcoming(uid, todayISO(), sportIds))
     const onOnline = () => void flush(uid)
     const onVisible = () => {
