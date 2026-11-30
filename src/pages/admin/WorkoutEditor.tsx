@@ -133,7 +133,7 @@ function Details({ workout, onSaved, onError }: { workout: Workout; onSaved: () 
 
   return (
     <form className="panel stack" onSubmit={save} onChange={() => setSaved(false)}>
-      <div className="grid-2">
+      <div className="grid-date-name">
         <label className="field">
           <span className="field-label">Date</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />

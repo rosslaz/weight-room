@@ -309,8 +309,21 @@ select {
 
 .grid-2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
+}
+
+/* Date + workout name: side by side on wider screens, stacked on phones so the name isn't cut off. */
+.grid-date-name {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 479px) {
+  .grid-date-name {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .grid-3 {
@@ -480,6 +493,22 @@ select {
 
 .field textarea {
   resize: vertical;
+}
+
+/* iPhone Safari gives date boxes their own minimum width (wider than half a phone screen) and centers the date.
+   Make them size and align like the other boxes. */
+input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+}
+
+input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
 }
 
 .field input::placeholder,
@@ -1105,6 +1134,18 @@ select {
 .subnav-link.is-active {
   color: var(--green);
   border-bottom-color: var(--green);
+}
+
+/* Fit all four admin tabs on a phone instead of cutting the last one off. */
+@media (max-width: 479px) {
+  .subnav {
+    gap: 12px;
+    justify-content: space-between;
+  }
+
+  .subnav-link {
+    font-size: 15.5px;
+  }
 }
 
 .editor .back {

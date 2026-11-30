@@ -3,6 +3,12 @@
 Versions before 1.0 were the build-up to launch. From 1.0 on, a new feature bumps the middle number (1.1.0) and a fix
 bumps the last (1.0.1). The version shows at the bottom of the Account screen.
 
+## 1.0.3 — 2026-11-30
+- iPhone: the Date box in the workout editor and New workout form no longer runs under the Name box. Date boxes
+  everywhere size and line up like the other boxes, with the date on the left.
+- On phones, Date and Name stack so the full workout name shows. Wider screens keep them side by side.
+- All four admin tabs (Schedule, Exercises, People, Announce) fit on a phone instead of the last one being cut off.
+
 ## 1.0.2 — 2026-11-30
 - The workout screen shows the exercise's own logging note (log the plates only, log 0 for bodyweight) under the
   coach's note for that day. Before, the day's note replaced it.

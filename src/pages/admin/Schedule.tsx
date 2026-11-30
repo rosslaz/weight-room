@@ -96,7 +96,7 @@ export default function Schedule() {
     <>
       <form className="panel stack" onSubmit={create}>
         <h2 className="section-title">New workout</h2>
-        <div className="grid-2">
+        <div className="grid-date-name">
           <label className="field">
             <span className="field-label">Date</span>
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
