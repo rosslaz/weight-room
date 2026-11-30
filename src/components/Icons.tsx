@@ -74,6 +74,43 @@ export const IconDown = () => (
   </svg>
 )
 
+// Browser buttons named in the home-screen directions, drawn small and inline with the text.
+export const IconShare = () => (
+  <svg {...base} className="inline-icon">
+    <path d="M12 3v12M8 7l4-4 4 4" />
+    <path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16" />
+  </svg>
+)
+
+export const IconDots = () => (
+  <svg {...base} className="inline-icon" fill="currentColor" stroke="none">
+    <circle cx="5" cy="12" r="2" />
+    <circle cx="12" cy="12" r="2" />
+    <circle cx="19" cy="12" r="2" />
+  </svg>
+)
+
+export const IconKebab = () => (
+  <svg {...base} className="inline-icon" fill="currentColor" stroke="none">
+    <circle cx="12" cy="5" r="2" />
+    <circle cx="12" cy="12" r="2" />
+    <circle cx="12" cy="19" r="2" />
+  </svg>
+)
+
+export const IconMenu = () => (
+  <svg {...base} className="inline-icon">
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+)
+
+export const IconAddSquare = () => (
+  <svg {...base} className="inline-icon">
+    <rect x="4" y="4" width="16" height="16" rx="3" />
+    <path d="M12 8v8M8 12h8" />
+  </svg>
+)
+
 export const IconLink = () => (
   <svg {...base}>
     <path d="M10 14a4 4 0 0 0 5.7.3l3-3a4 4 0 0 0-5.7-5.6l-1.2 1.1" />

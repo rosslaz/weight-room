@@ -1905,3 +1905,80 @@ select {
 .chip-gap {
   width: 6px;
 }
+
+/* ---------- home screen directions ---------- */
+
+.install-device {
+  margin-top: 14px;
+}
+
+.install-device-label {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+.install-help .steps strong {
+  color: var(--ink);
+}
+
+.inline-icon {
+  width: 18px;
+  height: 18px;
+  vertical-align: -3px;
+  color: var(--ink);
+}
+
+.install-now {
+  margin: 4px 0 8px;
+}
+
+.install-now .hint {
+  margin: 6px 0 0;
+}
+
+.install-other {
+  margin-top: 12px;
+}
+
+.install-other summary {
+  padding: 6px 0;
+  color: var(--green);
+  font-weight: 600;
+  font-size: 15.5px;
+  cursor: pointer;
+}
+
+.install-other .steps {
+  margin-top: 6px;
+}
+
+.copy-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 10px;
+}
+
+.copy-link code {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #e8ecef;
+  font-size: 14.5px;
+  user-select: all;
+}
+
+.copy-link .hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.install-intro {
+  margin: 0 0 8px;
+  color: var(--ink-2);
+  font-size: 15.5px;
+}
+
+.install-device + .hint {
+  margin: 8px 0 0;
+}

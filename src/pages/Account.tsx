@@ -4,9 +4,9 @@ import { useUser } from '../lib/auth'
 import { getQueue } from '../lib/offline'
 import { APP_NAME, supabase } from '../lib/supabase'
 import { useOnline } from '../lib/hooks'
-import { getInstallPrompt, onInstallPromptChange, promptInstall } from '../lib/install'
 import { activeSports, sportNames, useSports } from '../lib/sports'
 import SportPicker from '../components/SportPicker'
+import InstallHelp from '../components/InstallHelp'
 import { APP_BUILT, APP_COMMIT, APP_VERSION, checkForUpdate } from '../lib/version'
 
 export default function Account() {
@@ -16,14 +16,6 @@ export default function Account() {
   const [name, setName] = useState(profile?.display_name ?? '')
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
-  const [canInstall, setCanInstall] = useState(() => !!getInstallPrompt())
-
-  const standalone =
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
-
-  useEffect(() => onInstallPromptChange(() => setCanInstall(!!getInstallPrompt())), [])
 
   async function update(fields: { display_name?: string; unit?: string }) {
     setSaving(true)
@@ -84,21 +76,7 @@ export default function Account() {
         </p>
       )}
 
-      {!standalone && (
-        <section className="section">
-          <h2 className="section-title">Put it on your home screen</h2>
-          {canInstall ? (
-            <button className="btn btn-primary" onClick={() => void promptInstall()}>
-              Install app
-            </button>
-          ) : isIOS ? (
-            <p className="muted">In Safari, tap the Share button, then Add to Home Screen.</p>
-          ) : (
-            <p className="muted">Open your browser menu and choose Install app or Add to Home screen.</p>
-          )}
-          <p className="hint">Installed, it opens full screen and works with no signal.</p>
-        </section>
-      )}
+      <InstallHelp />
 
       {profile?.is_admin && <AdminSignInCodes />}
 

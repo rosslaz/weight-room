@@ -106,9 +106,17 @@ Emergency off switch (SQL editor): `update private.settings set value = 'false' 
 
 ## Version
 
-Currently 0.10.0 (pre-launch). The number lives in `package.json` and shows at the bottom of the Account screen with
-the build date and commit, next to a "Check for updates" button. Each release bumps it and adds a line to
-`CHANGELOG.md`: a new feature bumps the middle number, a fix the last.
+Currently 1.0.0 (launched for the soccer off-season, Dec 2026). The number lives in `package.json` and shows at the
+bottom of the Account screen with the build date and commit, next to a "Check for updates" button. Each release bumps
+it and adds a line to `CHANGELOG.md`: a new feature bumps the middle number (1.1.0), a fix the last (1.0.1).
+
+## Home-screen directions
+
+The Account screen shows "Put it on your home screen" until the app runs from the home screen.
+`src/lib/device.ts` reads the user agent to pick the phone and browser (iPhone/iPad Safari, Safari 26's ••• menu,
+Chrome on iPhone, Android Chrome, Samsung Internet, Firefox, and apps' built-in browsers such as Instagram or
+Snapchat, which can't install anything). `src/components/InstallHelp.tsx` shows that device's steps, Chrome's
+one-tap Install button when the browser offers it, and the other phones' steps folded underneath.
 
 ## Run locally (PowerShell)
 

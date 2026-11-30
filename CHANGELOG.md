@@ -1,7 +1,15 @@
 # Changelog
 
-Versions before 1.0 are the build-up to launch. A new feature bumps the middle number (0.10.0); a fix bumps the
-last (0.9.1). The version shows at the bottom of the Account screen.
+Versions before 1.0 were the build-up to launch. From 1.0 on, a new feature bumps the middle number (1.1.0) and a fix
+bumps the last (1.0.1). The version shows at the bottom of the Account screen.
+
+## 1.0.0 — 2026-11-30
+- Launch version, for the soccer off-season program starting Dec 1.
+- Home-screen directions for the player's own phone and browser: iPhone and iPad Safari (including the iOS 26
+  ••• → Share menu and the Open as Web App switch), Chrome on iPhone, Chrome, Samsung Internet and Firefox on
+  Android, and links opened inside Instagram, Snapchat, Facebook, TikTok, GroupMe and other apps (open in Safari or
+  Chrome first, with a Copy link button). Directions for other phones are folded underneath in case the guess is wrong.
+- iPhone and iPad directions remind players to sign in once more in the home-screen app.
 
 ## 0.10.0 — 2026-11-12
 - Plyo tag, with a Plyo filter when building workouts, and 15 plyo and med-ball power drills (Box jump and the
