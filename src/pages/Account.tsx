@@ -7,7 +7,7 @@ import { useOnline } from '../lib/hooks'
 import { activeSports, sportNames, useSports } from '../lib/sports'
 import SportPicker from '../components/SportPicker'
 import InstallHelp from '../components/InstallHelp'
-import { APP_BUILT, APP_COMMIT, APP_VERSION, checkForUpdate } from '../lib/version'
+import { APP_BUILT, APP_COMMIT, APP_VERSION, checkForUpdate, type UpdateStatus } from '../lib/version'
 
 export default function Account() {
   const { userId, email, profile, setProfile, signOut } = useUser()
@@ -103,9 +103,23 @@ export default function Account() {
   )
 }
 
+const UPDATE_MESSAGES: Record<UpdateStatus | 'checking', string> = {
+  checking: 'Checking…',
+  current: 'You’re on the latest version.',
+  downloading: 'Downloading the new version. Keep the app open: it reloads itself when it’s ready.',
+  slow: 'Still downloading. Keep the app open on this screen; on a slow connection it can take a minute or two.',
+  ready: 'Updated. Reloading…',
+  failed: 'The new version didn’t finish downloading. Check your connection and tap Check for updates again.',
+  offline: 'You’re offline. Connect to check for updates.',
+  unreachable: `Couldn’t reach ${APP_NAME} to check. Check your connection and try again in a minute.`,
+  moved: `This copy of ${APP_NAME} can’t find its web address anymore. Ask your coach for the current link, open it, and add it to your home screen again.`,
+  unavailable: 'This browser can’t check for updates. Close the app fully and reopen it to update.',
+}
+
 function AppVersion() {
-  const [status, setStatus] = useState<string | null>(null)
+  const [status, setStatus] = useState<UpdateStatus | 'checking' | null>(null)
   const built = new Date(APP_BUILT)
+  const busy = status === 'checking' || status === 'downloading' || status === 'slow' || status === 'ready'
   return (
     <footer className="app-version">
       <p>
@@ -116,25 +130,17 @@ function AppVersion() {
       </p>
       <button
         className="btn-link"
-        onClick={async () => {
-          setStatus('Checking…')
-          const r = await checkForUpdate()
-          setStatus(
-            r === 'updating'
-              ? 'A new version is downloading. The app reloads itself when it’s ready.'
-              : r === 'current'
-                ? 'You’re on the latest version.'
-                : navigator.onLine
-                  ? 'Couldn’t check from this browser. Close the app fully and reopen it to update.'
-                  : 'You’re offline. Connect to check for updates.',
-          )
+        disabled={busy}
+        onClick={() => {
+          setStatus('checking')
+          void checkForUpdate(setStatus)
         }}
       >
         Check for updates
       </button>
       {status && (
-        <p className="hint" role="status">
-          {status}
+        <p className={status === 'failed' || status === 'moved' ? 'error' : 'hint'} role="status">
+          {UPDATE_MESSAGES[status]}
         </p>
       )}
     </footer>

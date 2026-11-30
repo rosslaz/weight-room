@@ -3,6 +3,12 @@
 Versions before 1.0 were the build-up to launch. From 1.0 on, a new feature bumps the middle number (1.1.0) and a fix
 bumps the last (1.0.1). The version shows at the bottom of the Account screen.
 
+## 1.0.1 — 2026-11-30
+- "Check for updates" follows the download to the end instead of only saying it started: it shows Downloading,
+  Still downloading (after 45 seconds), then reloads into the new version, or says the download didn't finish.
+- When the check fails it tells no connection apart from a web address that no longer works (the site answers
+  "not found"), and tells the player to get the current link from their coach and add it to the home screen again.
+
 ## 1.0.0 — 2026-11-30
 - Launch version, for the soccer off-season program starting Dec 1.
 - Home-screen directions for the player's own phone and browser: iPhone and iPad Safari (including the iOS 26

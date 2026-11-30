@@ -106,7 +106,7 @@ Emergency off switch (SQL editor): `update private.settings set value = 'false' 
 
 ## Version
 
-Currently 1.0.0 (launched for the soccer off-season, Dec 2026). The number lives in `package.json` and shows at the
+Currently 1.0.1 (launched for the soccer off-season, Dec 2026). The number lives in `package.json` and shows at the
 bottom of the Account screen with the build date and commit, next to a "Check for updates" button. Each release bumps
 it and adds a line to `CHANGELOG.md`: a new feature bumps the middle number (1.1.0), a fix the last (1.0.1).
 
