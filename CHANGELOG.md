@@ -3,6 +3,12 @@
 Versions before 1.0 were the build-up to launch. From 1.0 on, a new feature bumps the middle number (1.1.0) and a fix
 bumps the last (1.0.1). The version shows at the bottom of the Account screen.
 
+## 1.1.1 — 2026-12-02
+- Stations are numbered 1, 2, 3… instead of lettered, to match how coaches call them ("go to station 4").
+  Exercises inside a superset or tri-set are lettered A, B, C. An open station reads "Station 3 · Tri-set".
+- The workout editor uses the same labels: a group box is titled "Station 3 · Superset", its exercises A and B,
+  and a lone exercise shows its station number.
+
 ## 1.1.0 — 2026-12-02
 - Stations fold up on the workout screen. Each station (a lone exercise or a superset/tri-set) is a card with its
   letter and the names of its exercises; tap it to open the logging view. Done stations turn gold with a check,

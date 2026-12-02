@@ -248,14 +248,14 @@ function Items({
                 {grouped && (
                   <div className="edit-group-head">
                     <span className="group-title">
-                      {kind} {b.letter}
+                      Station {b.number} · {kind}
                     </span>
                     <span className="edit-item-tools">
                       <button
                         className="icon-btn"
                         onClick={() => void applyLayout(moveBlock(layout, i, -1))}
                         disabled={i === 0 || busy}
-                        aria-label={`Move ${kind} ${b.letter} up`}
+                        aria-label={`Move station ${b.number} up`}
                       >
                         <IconUp />
                       </button>
@@ -263,7 +263,7 @@ function Items({
                         className="icon-btn"
                         onClick={() => void applyLayout(moveBlock(layout, i, 1))}
                         disabled={i === blocks.length - 1 || busy}
-                        aria-label={`Move ${kind} ${b.letter} down`}
+                        aria-label={`Move station ${b.number} down`}
                       >
                         <IconDown />
                       </button>
@@ -295,7 +295,7 @@ function Items({
                     className="link-btn"
                     onClick={() => void applyLayout(joinWithNext(layout, i))}
                     disabled={busy}
-                    aria-label={`Link ${b.letter} and ${next.letter} into a ${groupKind(b.items.length + next.items.length).toLowerCase()}`}
+                    aria-label={`Link stations ${b.number} and ${next.number} into a ${groupKind(b.items.length + next.items.length).toLowerCase()}`}
                   >
                     <IconLink /> Link into {groupKind(b.items.length + next.items.length).toLowerCase()}
                   </button>

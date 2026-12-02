@@ -293,7 +293,7 @@ export default function WorkoutDay() {
                 entries={entries}
                 onToggle={() => toggleStation(b.key)}
               >
-                {/* A lone exercise doesn't repeat the station letter; a superset keeps B1, B2. */}
+                {/* A lone exercise doesn't repeat the station number; a superset's exercises are A, B, C. */}
                 {b.items.map((item, j) => renderEx(item, b.items.length > 1 ? itemLabel(b, j) : ''))}
               </Station>
             ))}
@@ -331,7 +331,7 @@ type StationProps = {
   children: ReactNode
 }
 
-/** One station: a lone exercise or a superset. Closed, it's a line per exercise; open, it's the logging view. */
+/** One numbered station: a lone exercise or a superset. Closed, it's a line per exercise; open, the logging view. */
 function Station({ block, open, entries, onToggle, children }: StationProps) {
   const kind = block.items.length > 1 ? groupKind(block.items.length) : null
   const counts = block.items.map((it) => loggedCount(it, entries))
@@ -351,15 +351,23 @@ function Station({ block, open, entries, onToggle, children }: StationProps) {
         aria-controls={open ? bodyId : undefined}
         onClick={onToggle}
       >
-        <span className="station-letter">{block.letter}</span>
+        <span className="station-num">
+          <span className="sr-only">Station </span>
+          {block.number}
+        </span>
         <span className="station-names">
-          {open
-            ? kind && <span className="station-kind">{kind}</span>
-            : block.items.map((it, j) => (
+          {open ? (
+            <span className="station-kind">
+              Station {block.number}
+              {kind && ` · ${kind}`}
+            </span>
+          ) : (
+            block.items.map((it, j) => (
                 <span key={it.id} className={counts[j] >= it.target_sets ? 'station-ex is-done' : 'station-ex'}>
                   {it.exercise.name}
                 </span>
-              ))}
+              ))
+          )}
         </span>
         <span className="station-status">
           {complete ? (

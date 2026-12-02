@@ -1,20 +1,10 @@
 import type { WorkoutItem } from './data'
 
 // Supersets and tri-sets. Exercises in a workout that share a group_no are done back to back.
-// A workout is shown as "blocks": a lone exercise, or a group. Blocks are lettered A, B, C…
-// and exercises inside a group are numbered, so a superset reads B1, B2 (coach whiteboard style).
+// A workout is shown as "blocks", one per station: a lone exercise, or a group. Stations are numbered
+// 1, 2, 3… in workout order and exercises inside a group are lettered, so station 3 as a superset is A, B.
 
-export type Block = { key: string; letter: string; items: WorkoutItem[] }
-
-function blockLetter(index: number): string {
-  let n = index
-  let s = ''
-  do {
-    s = String.fromCharCode(65 + (n % 26)) + s
-    n = Math.floor(n / 26) - 1
-  } while (n >= 0)
-  return s
-}
+export type Block = { key: string; number: string; items: WorkoutItem[] }
 
 /** Groups items into blocks in position order. A group appears where its first exercise is. */
 export function toBlocks(items: WorkoutItem[]): Block[] {
@@ -29,7 +19,7 @@ export function toBlocks(items: WorkoutItem[]): Block[] {
       out.push(sorted.filter((x) => x.group_no === g))
     }
   }
-  return out.map((items, i) => ({ key: items.map((x) => x.id).join('+'), letter: blockLetter(i), items }))
+  return out.map((items, i) => ({ key: items.map((x) => x.id).join('+'), number: String(i + 1), items }))
 }
 
 export function groupKind(size: number): string {
@@ -38,8 +28,9 @@ export function groupKind(size: number): string {
   return 'Giant set'
 }
 
+/** A lone exercise is labelled with its station number; exercises in a group with A, B, C… */
 export function itemLabel(block: Block, index: number): string {
-  return block.items.length > 1 ? `${block.letter}${index + 1}` : block.letter
+  return block.items.length > 1 ? String.fromCharCode(65 + (index % 26)) : block.number
 }
 
 /** The position and group_no every item should have for this block layout. */

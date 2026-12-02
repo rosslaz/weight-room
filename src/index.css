@@ -1516,7 +1516,7 @@ input[type='date']::-webkit-date-and-time-value {
   cursor: pointer;
 }
 
-.station-letter {
+.station-num {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -1531,7 +1531,7 @@ input[type='date']::-webkit-date-and-time-value {
   font-size: 24px;
 }
 
-.station-done .station-letter {
+.station-done .station-num {
   background: var(--done);
   color: var(--done-ink);
 }
