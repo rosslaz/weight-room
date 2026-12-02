@@ -48,6 +48,8 @@ export type LoadResult<T> = { data: T; fromCache: boolean } | { data: null; from
 
 const dayKey = (uid: string, date: string) => `wr:${uid}:day:${date}`
 const weekKey = (uid: string, monday: string) => `wr:${uid}:week:${monday}`
+/** Which stations are open on the workout screen for a day, remembered on the phone. */
+export const openStationsKey = (uid: string, date: string) => `wr:${uid}:open:${date}`
 
 export type RawWorkout = Row<'workouts'> & {
   workout_exercises: (Row<'workout_exercises'> & { exercises: Exercise | null })[]
@@ -182,10 +184,10 @@ export async function prefetchUpcoming(uid: string, fromDate: string, sportIds: 
   await loadWeekDates(uid, addDays(fromDate, 7), sportIds)
 }
 
-/** Forgets saved workout days and weeks older than about three months, so they don't pile up on the phone. */
+/** Forgets saved workout days and weeks (and which stations were open) older than about three months. */
 export function pruneOldCaches(uid: string, today: string, keepDays = 90): void {
   const cutoff = addDays(today, -keepDays)
-  const prefixes = [dayKey(uid, ''), weekKey(uid, '')]
+  const prefixes = [dayKey(uid, ''), weekKey(uid, ''), openStationsKey(uid, '')]
   try {
     const old: string[] = []
     for (let i = 0; i < localStorage.length; i++) {

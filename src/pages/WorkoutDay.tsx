@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useUser } from '../lib/auth'
 import { viewSportIds } from '../lib/sports'
@@ -7,16 +7,17 @@ import {
   loadDay,
   loadWeekDates,
   logsWithQueue,
+  openStationsKey,
   type DayData,
   type PrevSet,
   type SetLog,
   type WorkoutItem,
 } from '../lib/data'
 import { formatLong, formatMonthDay, formatShort, isISODate, todayISO } from '../lib/dates'
-import { enqueue, flush } from '../lib/offline'
+import { enqueue, flush, readJSON, writeJSON } from '../lib/offline'
 import WeekStrip from '../components/WeekStrip'
-import { groupKind, itemLabel, toBlocks } from '../lib/groups'
-import { IconCheck, IconX } from '../components/Icons'
+import { groupKind, itemLabel, toBlocks, type Block } from '../lib/groups'
+import { IconCheck, IconDown, IconX } from '../components/Icons'
 import AnnouncementBoard from '../components/Announcements'
 import { amountField, amountFromTarget, amountLabel, amountOf, describeSet, formatAmount, parseAmount, specOf } from '../lib/measures'
 import { findPRs, prText, type Best } from '../lib/prs'
@@ -30,6 +31,17 @@ function parseWeight(s: string): number | null | 'invalid' {
   const n = Number(t)
   if (!Number.isFinite(n) || n < 0 || n > 99999) return 'invalid'
   return Math.round(n * 100) / 100
+}
+
+/** How many of an exercise's planned sets have their main number in. */
+function loggedCount(item: WorkoutItem, entries: Record<string, Entry>): number {
+  const spec = specOf(item.exercise)
+  let count = 0
+  for (let n = 1; n <= item.target_sets; n++) {
+    const e = entries[ek(item.id, n)]
+    if (e && typeof (spec.loaded ? parseWeight(e.w) : parseAmount(spec, e.r)) === 'number') count++
+  }
+  return count
 }
 
 export default function WorkoutDay() {
@@ -140,6 +152,38 @@ export default function WorkoutDay() {
 
   const isToday = date === today
 
+  // Stations fold up so the screen reads as a list of stations. They start closed (unless the day has
+  // only one), opening one closes the others, and the phone remembers which is open for that day.
+  const openKey = openStationsKey(userId, date)
+  const [openChosen, setOpenChosen] = useState<Record<string, string[]>>({})
+  const openSaved = useMemo(() => readJSON<string[] | null>(openKey, null), [openKey])
+  const blocksByWorkout = useMemo(() => new Map(day?.workouts.map((w) => [w.id, toBlocks(w.items)]) ?? []), [day])
+  const allBlockKeys = [...blocksByWorkout.values()].flat().map((b) => b.key)
+  const openSet = new Set(openChosen[openKey] ?? openSaved ?? (allBlockKeys.length === 1 ? allBlockKeys : []))
+  const setOpen = (keys: string[]) => {
+    writeJSON(openKey, keys)
+    setOpenChosen((prev) => ({ ...prev, [openKey]: keys }))
+  }
+  const scrollTo = useRef<string | null>(null)
+  const toggleStation = (key: string) => {
+    if (openSet.has(key)) setOpen([...openSet].filter((k) => k !== key))
+    else {
+      setOpen([key])
+      scrollTo.current = key
+    }
+  }
+  // Closing a station above can slide the one just opened up under the header; bring it back into view.
+  useEffect(() => {
+    const key = scrollTo.current
+    scrollTo.current = null
+    if (!key) return
+    const el = document.querySelector<HTMLElement>(`[data-station="${key}"]`)
+    if (el && el.getBoundingClientRect().top < 80) {
+      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      el.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' })
+    }
+  })
+
   return (
     <div className="page">
       <WeekStrip date={date} workoutDates={weekWorkouts} onSelect={goTo} />
@@ -194,56 +238,68 @@ export default function WorkoutDay() {
         </div>
       )}
 
-      {day?.workouts.map((w) => (
-        <section key={w.id} className="workout" aria-labelledby={`w-${w.id}`}>
-          <div className="workout-head">
-            <h2 id={`w-${w.id}`} className="workout-title">
-              {w.title}
-            </h2>
-            {w.notes && <p className="workout-notes">{w.notes}</p>}
-          </div>
-          {w.items.length === 0 && <p className="muted">No exercises in this workout yet.</p>}
-          {toBlocks(w.items).map((b) => {
-            const renderEx = (item: WorkoutItem, label: string) => (
-              <ExerciseBlock
-                key={item.id}
-                item={item}
-                label={label}
-                unit={unit}
+      {day?.workouts.map((w) => {
+        const blocks = blocksByWorkout.get(w.id) ?? []
+        const keys = blocks.map((b) => b.key)
+        const allOpen = keys.every((k) => openSet.has(k))
+        const renderEx = (item: WorkoutItem, label: string) => (
+          <ExerciseBlock
+            key={item.id}
+            item={item}
+            label={label}
+            unit={unit}
+            entries={entries}
+            previous={day.previous.filter((p) => p.exercise_id === item.exercise_id)}
+            best={day.bests?.find((b) => b.exercise_id === item.exercise_id)}
+            onPR={setToast}
+            minRows={shownRows[item.id] ?? 0}
+            onChange={updateEntry}
+            onAddRow={(current) => setShownRows((x) => ({ ...x, [item.id]: current + 1 }))}
+            onRemoveRow={(n) => {
+              updateEntry(item, n, { w: '', r: '' })
+              setShownRows((x) => ({ ...x, [item.id]: n - 1 }))
+              setEntries((prev) => {
+                const copy = { ...prev }
+                delete copy[ek(item.id, n)]
+                return copy
+              })
+            }}
+          />
+        )
+        return (
+          <section key={w.id} className="workout" aria-labelledby={`w-${w.id}`}>
+            <div className="workout-head">
+              <h2 id={`w-${w.id}`} className="workout-title">
+                {w.title}
+              </h2>
+              {w.notes && <p className="workout-notes">{w.notes}</p>}
+              {blocks.length > 1 && (
+                <button
+                  className="btn-link workout-open-all"
+                  onClick={() =>
+                    setOpen(allOpen ? [...openSet].filter((k) => !keys.includes(k)) : [...new Set([...openSet, ...keys])])
+                  }
+                >
+                  {allOpen ? 'Close all' : 'Open all'}
+                </button>
+              )}
+            </div>
+            {w.items.length === 0 && <p className="muted">No exercises in this workout yet.</p>}
+            {blocks.map((b) => (
+              <Station
+                key={b.key}
+                block={b}
+                open={openSet.has(b.key)}
                 entries={entries}
-                previous={day.previous.filter((p) => p.exercise_id === item.exercise_id)}
-                best={day.bests?.find((b) => b.exercise_id === item.exercise_id)}
-                onPR={setToast}
-                minRows={shownRows[item.id] ?? 0}
-                onChange={updateEntry}
-                onAddRow={(current) => setShownRows((x) => ({ ...x, [item.id]: current + 1 }))}
-                onRemoveRow={(n) => {
-                  updateEntry(item, n, { w: '', r: '' })
-                  setShownRows((x) => ({ ...x, [item.id]: n - 1 }))
-                  setEntries((prev) => {
-                    const copy = { ...prev }
-                    delete copy[ek(item.id, n)]
-                    return copy
-                  })
-                }}
-              />
-            )
-            if (b.items.length === 1) return renderEx(b.items[0], b.letter)
-            const kind = groupKind(b.items.length)
-            return (
-              <div key={b.key} className="ss" role="group" aria-label={`${kind} ${b.letter}`}>
-                <p className="ss-head">
-                  <strong>
-                    {kind} {b.letter}
-                  </strong>{' '}
-                  Do one set of each, back to back, then rest. Repeat for every set.
-                </p>
-                {b.items.map((item, j) => renderEx(item, itemLabel(b, j)))}
-              </div>
-            )
-          })}
-        </section>
-      ))}
+                onToggle={() => toggleStation(b.key)}
+              >
+                {/* A lone exercise doesn't repeat the station letter; a superset keeps B1, B2. */}
+                {b.items.map((item, j) => renderEx(item, b.items.length > 1 ? itemLabel(b, j) : ''))}
+              </Station>
+            ))}
+          </section>
+        )
+      })}
 
       {toast && (
         <div className="toast" role="status">
@@ -265,6 +321,67 @@ function entriesFromLogs(logs: SetLog[], day: DayData): Record<string, Entry> {
     }
   }
   return out
+}
+
+type StationProps = {
+  block: Block
+  open: boolean
+  entries: Record<string, Entry>
+  onToggle: () => void
+  children: ReactNode
+}
+
+/** One station: a lone exercise or a superset. Closed, it's a line per exercise; open, it's the logging view. */
+function Station({ block, open, entries, onToggle, children }: StationProps) {
+  const kind = block.items.length > 1 ? groupKind(block.items.length) : null
+  const counts = block.items.map((it) => loggedCount(it, entries))
+  const setsDone = counts.reduce((sum, c) => sum + c, 0)
+  const setsTotal = block.items.reduce((sum, it) => sum + it.target_sets, 0)
+  const complete = setsDone >= setsTotal
+  const bodyId = `station-${block.items[0].id}`
+  return (
+    <div
+      className={['station', open && 'is-open', complete && 'station-done'].filter(Boolean).join(' ')}
+      data-station={block.key}
+    >
+      <button
+        type="button"
+        className="station-head"
+        aria-expanded={open}
+        aria-controls={open ? bodyId : undefined}
+        onClick={onToggle}
+      >
+        <span className="station-letter">{block.letter}</span>
+        <span className="station-names">
+          {open
+            ? kind && <span className="station-kind">{kind}</span>
+            : block.items.map((it, j) => (
+                <span key={it.id} className={counts[j] >= it.target_sets ? 'station-ex is-done' : 'station-ex'}>
+                  {it.exercise.name}
+                </span>
+              ))}
+        </span>
+        <span className="station-status">
+          {complete ? (
+            <>
+              <IconCheck /> Done
+            </>
+          ) : setsDone > 0 ? (
+            `${setsDone} of ${setsTotal} sets`
+          ) : null}
+        </span>
+        <span className="station-chevron">
+          <IconDown />
+        </span>
+      </button>
+      {open && (
+        <div id={bodyId} className="station-body">
+          {kind && <p className="station-note">Do one set of each, back to back, then rest. Repeat for every set.</p>}
+          {children}
+        </div>
+      )}
+    </div>
+  )
 }
 
 type BlockProps = {
@@ -327,8 +444,7 @@ function ExerciseBlock({
     return formatAmount(spec, p ? amountOf(spec, p) : null)
   }
 
-  const doneCount = numbers.filter((n) => n <= item.target_sets && isLogged(n)).length
-  const complete = doneCount >= item.target_sets
+  const complete = loggedCount(item, entries) >= item.target_sets
 
   // PRs: today's logged sets against the bests from before today.
   const logged = numbers.filter(isLogged).map((n) => ({ n, weight: loggedWeight(n), amount: loggedAmount(n) }))
@@ -365,7 +481,7 @@ function ExerciseBlock({
     <article className={`ex ${complete ? 'ex-done' : ''}`}>
       <div className="ex-head">
         <Link to={`/history/${item.exercise_id}`} className="ex-name">
-          <span className="item-label">{label}</span> {item.exercise.name}
+          {label && <span className="item-label">{label}</span>} {item.exercise.name}
         </Link>
         <span className="ex-target" aria-label={`Target ${target}`}>
           {target}

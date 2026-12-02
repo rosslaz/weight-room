@@ -3,6 +3,15 @@
 Versions before 1.0 were the build-up to launch. From 1.0 on, a new feature bumps the middle number (1.1.0) and a fix
 bumps the last (1.0.1). The version shows at the bottom of the Account screen.
 
+## 1.1.0 — 2026-12-02
+- Stations fold up on the workout screen. Each station (a lone exercise or a superset/tri-set) is a card with its
+  letter and the names of its exercises; tap it to open the logging view. Done stations turn gold with a check,
+  and a station in progress shows "2 of 6 sets".
+- Workouts open with every station closed (a day with a single exercise opens it). Opening a station closes the
+  one that was open, so moving to the next station is one tap. "Open all" / "Close all" sit under the workout name.
+- The phone remembers which station is open for each day, so locking the phone or reopening the app keeps your place.
+- Inside a station, a lone exercise no longer repeats the station letter; supersets keep B1, B2.
+
 ## 1.0.3 — 2026-11-30
 - iPhone: the Date box in the workout editor and New workout form no longer runs under the Name box. Date boxes
   everywhere size and line up like the other boxes, with the date on the left.
