@@ -3,6 +3,13 @@
 Versions before 1.0 were the build-up to launch. From 1.0 on, a new feature bumps the middle number (1.1.0) and a fix
 bumps the last (1.0.1). The version shows at the bottom of the Account screen.
 
+## 1.1.2 — 2026-12-04
+- Phones: the bottom menu bar hides while you're typing in a box (the keyboard covers it anyway, and iPhone let it
+  float mid-screen) and comes back when the keyboard closes.
+- iPhone: when the keyboard closes or the page gets shorter (a station folding up while you're scrolled down),
+  the app nudges Safari to redraw the menu bar at the bottom. A coach saw it come loose once; this guards the two
+  likely causes.
+
 ## 1.1.1 — 2026-12-02
 - Stations are numbered 1, 2, 3… instead of lettered, to match how coaches call them ("go to station 4").
   Exercises inside a superset or tri-set are lettered A, B, C. An open station reads "Station 3 · Tri-set".

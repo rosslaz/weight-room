@@ -204,6 +204,14 @@ select {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* While typing on a phone the keyboard covers the bottom of the screen and Safari lets pinned bars float;
+   hide the menu bar until the keyboard closes (src/lib/viewport.ts). */
+@media (pointer: coarse) {
+  .keyboard-open .tabbar {
+    display: none;
+  }
+}
+
 .tab {
   flex: 1;
   max-width: 160px;

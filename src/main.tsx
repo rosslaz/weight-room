@@ -11,10 +11,12 @@ import './index.css'
 import App from './App'
 import { AuthProvider } from './lib/auth'
 import './lib/install'
+import { keepBottomBarInPlace } from './lib/viewport'
 
 // New versions download in the background; once installed, the open app reloads onto them
 // (registerType 'autoUpdate'). Account > Check for updates asks for one right away.
 registerSW({ immediate: true })
+keepBottomBarInPlace()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
